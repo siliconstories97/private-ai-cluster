@@ -1,42 +1,49 @@
 # Project context: Private AI Server
 
-_Snapshot: 13 December 2026_
+_Snapshot: 13 December 2026, evening_
 
 ## Goal
 Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspberry Pi. Later, explore cybersecurity practice on my own devices.
 
 ## Hardware and software
-- **Raspberry Pi:** user `ironpi`, host `raspberrypi`, arm64, Debian 13-based OS.
+- **Raspberry Pi:** user `ironpi`, host `raspberrypi`, arm64, Debian 13-based OS. Git 2.47.3, GitHub CLI signed in.
 - **Claude Desktop on the Pi:** version 19.9903.1, installed and confirmed working (Linux beta).
-- **Phone:** spare OnePlus Nord 2, 8 GB RAM, factory reset, not rooted.
+- **Phone:** spare OnePlus Nord 2, 8 GB RAM, factory reset, not rooted, stock Android kept.
+- **Phone software:** Termux (from F-Droid), OpenSSH 10.6p2 (port 8022), Ollama 0.40.22 from the Termux repository, model `gemma3:1b`.
 
-## Planned architecture
-- Termux (from F-Droid) on the phone, running OpenSSH (port 8022) and Ollama (port 11434).
-- The Pi reaches Ollama only through an SSH tunnel.
+## Architecture
+- Termux on the phone runs OpenSSH (port 8022) and Ollama (port 11434).
+- The Pi reaches Ollama only through an SSH tunnel (`-L 11434:localhost:11434`).
 - Ollama has no password, so do **not** set `OLLAMA_HOST=0.0.0.0`.
-- Claude Code (Code tab on the Pi) can run commands on the phone over SSH.
+- Claude Code on the Pi can run commands on the phone over SSH.
 
 ## Current status
-Only the Claude Desktop install is done. No phone setup has been confirmed yet.
+Working end to end. A test question sent from the Pi through the tunnel was answered by `gemma3:1b` on the phone.
+- Test result: about 8.8 s total, 3.3 s of it loading the model, about 7 tokens per second.
+- 5 of 9 tasks done (see table). Next task: compare 1B and 3B models.
 
-## Next steps
+## Decisions made
+- **Keep stock Android + Termux** for now. Wiping the phone (LineageOS, postmarketOS) was discussed and postponed: no beginner-friendly build for this phone, and a flashing mistake can brick it.
+- Security practice for now: NetHunter Rootless through Termux, or tools on the Pi. Wi-Fi monitor mode does not work on the rootless route; a USB Wi-Fi adapter on the Pi is the better way later.
+- Project files live in a private GitHub repo: siliconstories97/private-ai-server. The live tracker is a Claude artifact; the `.xlsx` in the repo is a snapshot and must be re-downloaded to refresh.
+
+## Lessons learned
+- Locking the phone screen dropped the SSH session and stopped a download. Do big downloads directly in Termux with `termux-wake-lock`, Termux battery set to Unrestricted, phone on charger.
+- The default Termux mirror was very slow (about 2.7 kB/s); `termux-change-repo` switches mirror.
+- Run `sshd` on the phone again after a restart of Termux, before connecting from the Pi.
+
+## Commands that work
 Phone (Termux):
 ```bash
-pkg update && pkg upgrade
-pkg install openssh ollama
-passwd
-whoami
-ifconfig            # note the wlan0 IP
 termux-wake-lock
 sshd
-ollama serve        # leave running
+ollama serve        # leave running in one session
+ollama pull gemma3:1b
+ollama run gemma3:1b
 ```
-Also set Termux battery usage to unrestricted in Android settings.
-
-Pi, terminal 1:
+Pi, terminal 1 (tunnel, keep open):
 ```bash
 ssh -p 8022 -L 11434:localhost:11434 USERNAME@PHONE_IP
-ollama run gemma3:1b    # this runs on the phone; /bye to exit
 ```
 Pi, terminal 2:
 ```bash
@@ -45,27 +52,32 @@ curl http://localhost:11434/api/generate -d '{"model":"gemma3:1b","prompt":"Expl
 If port 11434 is busy on the Pi, use 11435 as the first number in the tunnel and in `curl`.
 
 ## Plan and ETAs
-| Task | Status | ETA |
-|---|---|---|
-| Install Claude Desktop on Pi | Done | 13 Dec 2026 |
-| Install Termux and OpenSSH on Nord 2 | To do | 14 Dec 2026 |
-| Connect to phone from Pi over SSH | To do | 14 Dec 2026 |
-| Install Ollama and run gemma3:1b | To do | 15 Dec 2026 |
-| Test API through SSH tunnel | To do | 16 Dec 2026 |
-| Compare 1B and 3B models | To do | 19 Dec 2026 |
-| Switch SSH to keys only | To do | 20 Dec 2026 |
-| Build web chat page on Pi | To do | 24 Dec 2026 |
-| Auto-start server and tunnel | To do | 27 Dec 2026 |
+| Task | Status | ETA | Done on |
+|---|---|---|---|
+| Install Claude Desktop on Pi | Done | 13 Dec 2026 | 13 Dec 2026 |
+| Install Termux and OpenSSH on Nord 2 | Done | 14 Dec 2026 | 13 Dec 2026 |
+| Connect to phone from Pi over SSH | Done | 14 Dec 2026 | 13 Dec 2026 |
+| Install Ollama and run gemma3:1b | Done | 15 Dec 2026 | 13 Dec 2026 |
+| Test API through SSH tunnel | Done | 16 Dec 2026 | 13 Dec 2026 |
+| Compare 1B and 3B models | To do | 19 Dec 2026 | |
+| Switch SSH to keys only | To do | 20 Dec 2026 | |
+| Build web chat page on Pi | To do | 24 Dec 2026 | |
+| Auto-start server and tunnel | To do | 27 Dec 2026 | |
 
 Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
+
+## Next steps
+1. Pull a 3B model on the phone (for example `ollama pull gemma3:4b` or a 3B model; check RAM use) and compare speed, RAM and answer quality against `gemma3:1b`. Record the results in the tracker notes.
+2. Set up SSH key login from the Pi, check it works, then turn off password login on the phone.
 
 ## Later ideas
 - Network monitor that flags unknown devices, with the local model summarising alerts.
 - Security lab: scan my own phone with `nmap`, watch traffic with `tcpdump`.
 - AI log helper for the Pi's logs.
+- Revisit flashing the phone only after the server works and I am comfortable with the command line.
 
 ## How to help me
-- Give step-by-step commands and say which device each one runs on.
+- Give step-by-step commands and say which device each one runs on, with an explanation of each command.
 - Wait for my output before assuming a step worked.
 - Keep passwords and private keys out of chat.
 - Keep the phone ventilated; unplug it if it gets hot or the battery swells.

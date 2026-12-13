@@ -1,0 +1,27 @@
+# Private AI Server: instructions for Claude Code
+
+Read `context.md` first. It holds the goal, setup, current status, decisions and the plan.
+
+## About me
+- I am a complete beginner and I am doing this project to learn.
+- With every command, tell me: which device it runs on (Pi or phone), what it does, and what I should see.
+- Give one step at a time and wait for my output before assuming it worked.
+- Prefer small, reversible steps. Explain the "why" in plain words.
+
+## Rules
+- Never commit or print passwords, private keys, tokens or .env files.
+- Do not set OLLAMA_HOST=0.0.0.0. Ollama has no password, so it is reached only through an SSH tunnel.
+- Do not wipe or reflash the phone. We chose to keep Android + Termux for now.
+- Keep security practice limited to my own devices.
+- Ask before committing and pushing. Show me `git status` first.
+- Phone commands must be run in Termux or in an SSH session to it. Locking the phone screen can drop the connection, so long downloads are best run directly in Termux with `termux-wake-lock`.
+
+## Tracker
+- `private_ai_server_tracker.xlsx` in this folder is the task tracker (sheet "Plan").
+- When a task is finished, set Status to Done and fill "Done on", then tell me what changed.
+- Keep `context.md` in step with the tracker.
+
+## Environment
+- This folder is on the Raspberry Pi (user ironpi), at ~/projects/private-ai-server.
+- The AI model runs on the phone (OnePlus Nord 2) in Termux.
+- The phone's username and IP are not stored in this repo. Ask me, or check Android Settings > Wi-Fi.
