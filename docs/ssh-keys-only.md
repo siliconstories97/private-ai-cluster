@@ -10,7 +10,7 @@
 
 **Time:** about 15 minutes. **Undo:** step 7, done on the phone itself, so you can't get locked out for good.
 
-Replace `USERNAME` and `PHONE_IP` below with your phone's values (Termux: `whoami`; Android Settings > Wi-Fi > your network).
+Replace `USERNAME` and `PHONE_IP` below with your phone's values (Termux: `whoami`; Android Settings > Wi-Fi > your network). Replace `NAME` with a label you pick for this phone, such as `node1`. The label does not have to be the phone's model, so two phones of the same model can be `node1` and `node2`. Do this guide once per phone, each with its own label.
 
 ---
 
@@ -45,21 +45,23 @@ ls scripts/pi scripts/phone
 **Device:** Pi.
 
 ```bash
-./scripts/pi/setup-ssh-key.sh USERNAME PHONE_IP
+./scripts/pi/setup-ssh-key.sh NAME USERNAME PHONE_IP
 ```
 
 What happens, in order:
 
-1. It makes a key at `~/.ssh/id_ed25519_phone` and asks for a **passphrase**. Press Enter twice for none. A passphrase is safer, but it would have to be typed every time, which blocks the tunnel from starting on its own later. The key file stays on the Pi only.
-2. It runs `ssh-copy-id`, which asks for the **phone password one last time** and adds the public key to the phone. If it asks "Are you sure you want to continue connecting?", type `yes`. That question comes up only the first time the Pi meets the phone.
-3. It adds a short name `phone` to `~/.ssh/config`, so from now on `ssh phone` is enough.
-4. It tests a login with passwords forbidden, so only the key can pass.
+1. It makes a key at `~/.ssh/id_ed25519_phone` (only the first time; every phone uses the same Pi key) and asks for a **passphrase**. Press Enter twice for none. A passphrase is safer, but it would have to be typed every time, which blocks the tunnel from starting on its own later. The key file stays on the Pi only.
+2. It adds your label as a short name in `~/.ssh/config`, so from now on `ssh NAME` is enough. It refuses a label that is already used for a different IP. The entry includes `HostKeyAlias NAME`, so the Pi remembers the phone's identity under its label instead of its IP: a new IP from the router causes no false alarm.
+3. It runs `ssh-copy-id`, which asks for the **phone password one last time** and adds the public key to the phone. If it asks "Are you sure you want to continue connecting?", type `yes`. That question comes up only the first time the Pi meets this phone.
+4. It tests a login with passwords forbidden, so only the key can pass, and saves the label on the phone in `~/.node-name`. `ai-status` reads it later to prove which phone answered.
+5. It adds the phone to the phone list `~/.config/private-ai/phones.conf` with its own Pi port (11434 for the first phone, 11435 for the next, and so on). The tunnel service and the web chat read this list.
 
 **You should see, at the end:**
 
 ```
-Key login works on aarch64
-SUCCESS. You can now type 'ssh phone' with no password.
+Key login works on NAME
+SUCCESS. You can now type 'ssh NAME' with no password.
+[5/5] Adding 'NAME' to /home/ironpi/.config/private-ai/phones.conf with Pi port 11434
 ```
 
 If you see `FAILED` instead, stop here and send me the output. Nothing on the phone has been locked down yet.
@@ -69,7 +71,7 @@ If you see `FAILED` instead, stop here and send me the output. Nothing on the ph
 **Device:** Pi.
 
 ```bash
-scp scripts/phone/*.sh phone:~/
+scp scripts/phone/*.sh NAME:~/
 ```
 
 `scp` copies files over SSH. Because of step 3 it uses the key and does not ask for a password.
@@ -80,7 +82,7 @@ scp scripts/phone/*.sh phone:~/
 
 **Device:** phone, in the **Termux app itself**. Do it there, not over SSH: if anything goes wrong you are still at the phone's keyboard.
 
-**Safety net first:** on the Pi, open a terminal and run `ssh phone`, then leave that window open. An open session keeps working while the server restarts, so you have a second way in.
+**Safety net first:** on the Pi, open a terminal and run `ssh NAME`, then leave that window open. An open session keeps working while the server restarts, so you have a second way in.
 
 Now in Termux on the phone:
 
@@ -115,7 +117,7 @@ kbdinteractiveauthentication no
 Key login should still work:
 
 ```bash
-ssh phone 'echo key login still works'
+ssh NAME 'echo key login still works'
 ```
 
 **You should see:** `key login still works`, with no password asked.
@@ -123,7 +125,7 @@ ssh phone 'echo key login still works'
 Password login should now be refused:
 
 ```bash
-ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password phone
+ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password NAME
 ```
 
 This forces SSH to try only a password.
@@ -133,10 +135,10 @@ This forces SSH to try only a password.
 Finally, the tunnel from `context.md` now works without a password too:
 
 ```bash
-ssh -N -L 11434:localhost:11434 phone
+ssh -N -L 11434:localhost:11434 NAME
 ```
 
-`-N` means "just hold the tunnel, don't open a shell". Test it from a second Pi terminal with the usual `curl` command, then press Ctrl+C to close it.
+`-N` means "just hold the tunnel, don't open a shell". For your second and later phones, use that phone's Pi port from step 3 as the first number (for example `-L 11435:localhost:11434`), because the first phone's tunnel already uses 11434. Test it from a second Pi terminal with the usual `curl` command, then press Ctrl+C to close it.
 
 You can now close the safety-net window. Tell me your results and I will mark the task Done in the tracker.
 
@@ -161,8 +163,9 @@ Then the old command `ssh -p 8022 USERNAME@PHONE_IP` from the Pi asks for the pa
 | What you see | What it means | What to do |
 |---|---|---|
 | `Connection refused` | The SSH server on the phone is not running (Termux was closed or restarted). | Run `sshd` in Termux on the phone. |
-| `Connection timed out` | Wrong IP, or the phone left the Wi-Fi. | Check the IP in Android Settings > Wi-Fi. If it changed, edit `HostName` under `Host phone` in `~/.ssh/config` on the Pi. |
-| `FAILED` from step 3 | The key was not accepted. | On the phone run `cat ~/.ssh/authorized_keys`: it should show one line starting `ssh-ed25519` and ending `ironpi-to-phone`. Send me the output of `ssh -v phone true` from the Pi (it has no secrets in it). |
+| `Connection timed out` | Wrong IP, or the phone left the Wi-Fi. | Check the IP in Android Settings > Wi-Fi. If it changed, edit `HostName` under `Host NAME` in `~/.ssh/config` on the Pi. |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | The phone at that address is not the one the Pi remembers under this label. Either you reset or replaced this phone, or two phones swapped IPs. | Check the IP in Android Settings > Wi-Fi on each phone first. Only if you really reset this phone, make the Pi forget the old identity with `ssh-keygen -R NAME`, then connect again and answer `yes`. |
+| `FAILED` from step 3 | The key was not accepted. | On the phone run `cat ~/.ssh/authorized_keys`: it should show one line starting `ssh-ed25519` and ending `ironpi-to-phone`. Send me the output of `ssh -v NAME true` from the Pi (it has no secrets in it). |
 | `Could not restart the SSH server cleanly` from a phone script | An old copy of `sshd` is still running with the old settings. | In the Termux app (not over SSH): `pkill sshd; sshd`. |
 | `UNPROTECTED PRIVATE KEY FILE` on the Pi | The key file's permissions are too open. | On the Pi: `chmod 600 ~/.ssh/id_ed25519_phone`. |
 

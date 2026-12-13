@@ -1,0 +1,18 @@
+# The list of AI phones this Pi talks to. One phone per line:
+#
+#   NAME     LOCAL_PORT
+#
+# NAME        a label you pick for the phone. It is the short name from
+#             ~/.ssh/config (the "Host" line). It does not have to be the
+#             phone's model: two of the same phone can be node1 and node2,
+#             or nord2-a and nord2-b. Each name must be unique.
+#             Letters, digits and "-" only.
+# LOCAL_PORT  the port on the Pi where that phone's Ollama appears through
+#             its SSH tunnel. Each phone needs its own. Start at 11434, then
+#             11435, 11436, ...
+#
+# Lives on the Pi at ~/.config/private-ai/phones.conf
+# setup-ssh-key.sh adds a line here for you. Read by the tunnel
+# (ai-tunnel@NAME.service) and by the web chat. Lines starting with # are notes.
+
+node1   11434

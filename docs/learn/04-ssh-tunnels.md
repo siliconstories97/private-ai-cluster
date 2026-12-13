@@ -20,27 +20,31 @@ the visitor looks local, so it is let in.
 This is called **local port forwarding**, and it is the `-L` option:
 
 ```text
-ssh -L 11434:localhost:11434 phone
+ssh -L 11434:localhost:11434 node1
        |        |        |
        |        |        +-- port on the far side
        |        +----------- host, as seen from the phone ("the phone itself")
        +-------------------- port to open on the Pi
 ```
 
-The tunnel only exists while that `ssh` command keeps running.
+The tunnel only exists while that `ssh` command keeps running. (`node1` is
+the short name for a phone in `~/.ssh/config`; use your phone's label.)
 
 ## How this project uses it
 
 By hand, with key login set up:
 
 ```bash
-ssh -N -L 11434:localhost:11434 phone
+ssh -N -L 11434:localhost:11434 node1
 ```
 
 - `-N` means "no shell, just hold the tunnel open". The terminal looks frozen;
   that is normal. Ctrl+C closes the tunnel.
 - If port 11434 is already used on the Pi, change only the **first** number,
   for example `-L 11435:localhost:11434`, and use `localhost:11435` in `curl`.
+- **Several phones:** each one gets its own entrance number on the Pi, while
+  the far side is always 11434. For example node1 on 11434, node2 on 11435,
+  node3 on 11436. Two tunnels can't share one entrance. Chapter 7 shows how.
 
 The auto-start service (chapter 5) runs the same tunnel for you, and writes
 the first part as `127.0.0.1:11434`. That makes sure the entrance on the Pi
@@ -63,7 +67,7 @@ as a back door to the model.
 2. **Pi:** open a tunnel with a different entrance number.
 
    ```bash
-   ssh -N -L 12345:localhost:11434 phone
+   ssh -N -L 12345:localhost:11434 node1
    ```
 
    Leave it running. In a **second** Pi terminal:
@@ -80,5 +84,5 @@ as a back door to the model.
    tunnel.
 
 **Bonus:** if the auto-start service from chapter 5 is installed, stop it
-first with `sudo systemctl stop ai-tunnel`, and start it again afterwards
-with `sudo systemctl start ai-tunnel`.
+first with `sudo systemctl stop ai-tunnel@node1`, and start it again
+afterwards with `sudo systemctl start ai-tunnel@node1`.

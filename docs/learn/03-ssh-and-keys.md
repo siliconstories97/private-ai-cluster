@@ -51,8 +51,10 @@ short:
    `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_phone`.
 2. **Pi:** copy the public half to the phone with `ssh-copy-id`. This is the
    last time a password is typed.
-3. **Pi:** add a short name in `~/.ssh/config`, so `ssh phone` replaces
-   `ssh -p 8022 USERNAME@PHONE_IP`. Your IP and username stay out of the repo.
+3. **Pi:** add a short name (a label you pick, such as `node1`) in
+   `~/.ssh/config`, so `ssh node1` replaces `ssh -p 8022 USERNAME@PHONE_IP`.
+   Your IP and username stay out of the repo. Each phone gets its own label,
+   and one Pi key opens all of them.
 4. **Phone:** set `PasswordAuthentication no` in the SSH server's settings,
    so only keys work.
 

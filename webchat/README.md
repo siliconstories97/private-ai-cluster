@@ -2,14 +2,24 @@
 
 A small chat page that the Pi serves on your home Wi-Fi. You open it in a
 browser (on your phone, laptop or the Pi itself), log in with a password, and
-chat with the model on the phone. Answers appear word by word as they are made.
+chat with the model on one of your phones. Answers appear word by word as
+they are made. With several phones, a menu at the top picks the phone, with a
+green dot for phones that answer and a red dot for phones that are down.
 
 ```
 browser ──(home Wi-Fi, port 8080, password)──▶ Pi: webchat/server.py
                                                 │
-                                                ▼  localhost:11434
-                                         SSH tunnel ──▶ phone: Ollama
+                                 ┌──────────────┼──────────────┐
+                                 ▼ :11434       ▼ :11435       ▼ :11436
+                          tunnel to node1  tunnel to node2  tunnel to node3
+                                 ▼              ▼              ▼
+                           node1: Ollama   node2: Ollama   node3: Ollama
 ```
+
+The list of phones and their Pi ports is `~/.config/private-ai/phones.conf`
+(made by `scripts/pi/setup-ssh-key.sh`). The browser only ever sends a phone's
+label, and the server looks up its port in that list, so nobody can make the
+server connect anywhere else.
 
 Why it is built this way:
 - **Ollama stays hidden.** Only the Pi talks to Ollama, through the SSH tunnel
@@ -48,19 +58,21 @@ python3 webchat/set_password.py
 It asks twice; typing is hidden. Use at least 10 characters, different from
 your phone or SSH password. You should see `Password saved (as a hash) in ...`.
 
-**3. Make sure the tunnel is open.** Phone: `sshd` and `ollama serve` running in
-Termux. Pi, terminal 1:
+**3. Make sure the tunnels are open.** Phone(s): `sshd` and `ollama serve`
+running in Termux. Pi: if you installed the tunnel service from
+`docs/auto-start.md`, run `ai-status` and check each phone says `UP`.
+Otherwise open one by hand in terminal 1 and leave that window open:
 ```bash
-ssh -p 8022 -L 11434:localhost:11434 USERNAME@PHONE_IP
+ssh -N -L 11434:localhost:11434 NAME
 ```
-Leave that window open.
 
 **4. Pi, terminal 2: start the chat page.**
 ```bash
 cd ~/projects/private-ai-server
 python3 webchat/server.py
 ```
-You should see `Chat page running on port 8080. Ollama at http://127.0.0.1:11434.`
+You should see `Chat page running on port 8080.` and one line per phone, such
+as `Phone node1: Ollama at http://127.0.0.1:11434`.
 Leave it running. Each visit prints one short line here.
 
 **5. Find the Pi's address.** Pi, terminal 3:
@@ -83,14 +95,19 @@ Set these in front of the command, for example
 | Setting | Default | Use it when |
 |---|---|---|
 | `CHAT_PORT` | `8080` | Port 8080 is already used on the Pi. |
-| `OLLAMA_URL` | `http://127.0.0.1:11434` | Your tunnel uses 11435: `OLLAMA_URL=http://127.0.0.1:11435`. |
-| `CHAT_MODEL` | `gemma3:1b` | You want another model selected first. The menu lists every model the phone has. |
+| `PHONES_CONF` | `~/.config/private-ai/phones.conf` | Your phone list is somewhere else. Without the file, one phone on port 11434 is used. |
+| `OLLAMA_URL` | (not set) | You want to skip the phone list and use one address, for example `OLLAMA_URL=http://127.0.0.1:11435`. |
+| `CHAT_MODEL` | `gemma3:1b` | You want another model selected first. The menu lists every model the chosen phone has. |
 | `CHAT_HOST` | `0.0.0.0` | Set `127.0.0.1` to allow only the Pi itself. |
 
 ## If something goes wrong
 
-- **"Cannot reach Ollama. Is the SSH tunnel open?"** The tunnel (step 3) is
-  closed, or `ollama serve` stopped on the phone. Start them again and reload.
+- **"Cannot reach Ollama on node2. Is its SSH tunnel open?"** or a red dot.
+  That phone's tunnel is closed, or `ollama serve` stopped on it. Run
+  `ai-status` on the Pi to see which, start it again and reload. The dots
+  refresh every 30 seconds.
+- **The server stops with a message about `phones.conf`.** A line there is not
+  `NAME PORT`, or a name or port is used twice. Fix that line and start again.
 - **The page does not open from another device.** Check you used the Pi's
   address from `hostname -I` and `:8080`. If the Pi has a firewall (`ufw`),
   allow the port from your home network only, for example

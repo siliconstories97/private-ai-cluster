@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Runs on: the Raspberry Pi. Started by systemd as ai-tunnel@NAME.service,
+# but you can also run it by hand to test:  ./scripts/pi/ai-tunnel node1
+#
+# What it does: looks up NAME in ~/.config/private-ai/phones.conf to find the
+# Pi-side port for that phone, then keeps an SSH tunnel open with autossh:
+#   Pi 127.0.0.1:LOCAL_PORT  ->  phone localhost:11434 (Ollama)
+# The phone's IP, user and key come from the "Host NAME" entry in ~/.ssh/config.
+
+set -euo pipefail
+
+NAME="${1:-}"
+CONF="${PHONES_CONF:-$HOME/.config/private-ai/phones.conf}"
+AUTOSSH="${AUTOSSH:-autossh}"
+
+if ! [[ "$NAME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]]; then
+  echo "Usage: $0 PHONE_NAME   (letters, digits and - only, e.g. node1)" >&2
+  exit 2
+fi
+if [ ! -r "$CONF" ]; then
+  echo "Cannot read $CONF. Copy scripts/pi/phones.conf.example there first." >&2
+  exit 1
+fi
+
+# Names and ports must each appear only once, or two tunnels would clash.
+DUPES="$(awk '!/^[[:space:]]*(#|$)/ { if (seen_n[$1]++) print "name " $1; if (seen_p[$2]++) print "port " $2 }' "$CONF")"
+if [ -n "$DUPES" ]; then
+  echo "$CONF has repeats, each must be unique:" >&2
+  echo "$DUPES" >&2
+  exit 1
+fi
+
+# The line whose first word is NAME; its second word is the port.
+PORT="$(awk -v n="$NAME" '$1 == n { print $2; exit }' "$CONF")"
+if [ -z "$PORT" ]; then
+  echo "Phone '$NAME' is not in $CONF. Add a line like: $NAME PORT, with a port no other phone uses" >&2
+  exit 1
+fi
+if ! [[ "$PORT" =~ ^[0-9]+$ ]] || [ "$PORT" -lt 1024 ] || [ "$PORT" -gt 65535 ]; then
+  echo "Port '$PORT' for '$NAME' in $CONF is not a number from 1024 to 65535." >&2
+  exit 1
+fi
+
+echo "Tunnel for $NAME: Pi 127.0.0.1:$PORT -> $NAME localhost:11434"
+# Retry even if the very first connection fails (phone still booting).
+export AUTOSSH_GATETIME=0
+exec "$AUTOSSH" -M 0 -N \
+  -o BatchMode=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -o ExitOnForwardFailure=yes \
+  -L "127.0.0.1:$PORT:localhost:11434" \
+  "$NAME"

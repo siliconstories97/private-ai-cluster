@@ -3,13 +3,15 @@
 Goal: after a reboot of the phone or the Pi, everything comes back on its own.
 
 - **Phone:** the Termux:Boot app runs `scripts/phone/start-ai-server` at boot. It starts `sshd` and `ollama serve`.
-- **Pi:** a systemd service, `scripts/pi/ai-tunnel.service`, uses `autossh` to keep the SSH tunnel to the phone open, and reconnects if it drops.
+- **Pi:** a systemd template service, `scripts/pi/ai-tunnel@.service`, keeps one SSH tunnel open per phone with `autossh`, and reconnects if it drops. `ai-tunnel@node1` is the tunnel to the phone labelled `node1`, `ai-tunnel@node2` to `node2`, and so on.
+
+In the commands below, replace `NAME` with your phone's label (for example `node1`). With several phones, do Parts 1 and 2 on each phone, and steps 5 and 6 of Part 3 once per label.
 
 Do the parts in order and check each step before the next.
 
 ## Before you start
 
-- **Key login must work first.** The Pi service runs with no one at the keyboard, so it cannot type a password. Finish `docs/ssh-keys-only.md` before Part 3. That guide makes the key and adds a `Host phone` entry to `~/.ssh/config` on the Pi, which this service uses, so your IP and username stay out of the repo. Check it from the Pi with `ssh phone`: it should log in without asking for a password.
+- **Key login must work first.** The Pi service runs with no one at the keyboard, so it cannot type a password. Finish `docs/ssh-keys-only.md` before Part 3. That guide makes the key, adds a `Host NAME` entry to `~/.ssh/config` on the Pi, and adds the phone to `~/.config/private-ai/phones.conf` with its Pi port. This service uses both, so your IP and username stay out of the repo. Check it from the Pi with `ssh NAME`: it should log in without asking for a password, and `cat ~/.config/private-ai/phones.conf` should show a line like `node1 11434`.
 - **Give the phone a fixed IP.** In your router's settings, reserve the phone's current IP for it (often called "DHCP reservation" or "static lease"). If the IP changes, the tunnel cannot find the phone.
 - Nothing here sets `OLLAMA_HOST=0.0.0.0`. Ollama still listens on the phone's localhost only, and is reached only through the tunnel.
 
@@ -29,7 +31,7 @@ Run these in Termux on the phone (or over SSH from the Pi).
    ```
    You should see no output.
 2. **Phone:** create the script. Open the editor with `nano ~/.termux/boot/start-ai-server`, paste the contents of `scripts/phone/start-ai-server` from this repo, then save with Ctrl+O, Enter, and exit with Ctrl+X.
-   (Or, from the Pi in this folder: `scp scripts/phone/start-ai-server phone:.termux/boot/`.)
+   (Or, from the Pi in this folder: `scp scripts/phone/start-ai-server NAME:.termux/boot/`.)
 3. **Phone:** let it run as a program.
    ```bash
    chmod +x ~/.termux/boot/start-ai-server
@@ -52,45 +54,59 @@ Run these in a terminal on the Pi, in `~/projects/private-ai-server`.
    sudo apt install autossh
    ```
    You should see it download and install, ending with no error.
-2. **Pi:** test the `phone` name once by hand. This also makes sure the phone's fingerprint is stored, which the service needs because it cannot answer the "Are you sure?" question.
+2. **Pi:** test the phone's name once by hand. This also makes sure the phone's fingerprint is stored, which the service needs because it cannot answer the "Are you sure?" question.
    ```bash
-   ssh phone echo ok
+   ssh NAME echo ok
    ```
    You should see `ok`, with no password prompt. If it asks for a password, key login is not set up yet: stop here.
-3. **Pi:** close any tunnel you opened by hand (Ctrl+C in that terminal), because the service needs port 11434.
-4. **Pi:** copy the service file into place, then tell systemd about it.
+3. **Pi:** close any tunnel you opened by hand (Ctrl+C in that terminal), because the service needs that port.
+4. **Pi:** install the tunnel script, the status command and the template service, then tell systemd about them. This is done once, however many phones you have.
    ```bash
-   sudo cp scripts/pi/ai-tunnel.service /etc/systemd/system/
+   sudo install -m 755 scripts/pi/ai-tunnel scripts/pi/ai-status /usr/local/bin/
+   sudo cp scripts/pi/ai-tunnel@.service /etc/systemd/system/
    sudo systemctl daemon-reload
    ```
    You should see no output.
-5. **Pi:** turn it on now, and at every boot.
+5. **Pi:** turn on this phone's tunnel now, and at every boot.
    ```bash
-   sudo systemctl enable --now ai-tunnel
-   systemctl status ai-tunnel
+   sudo systemctl enable --now ai-tunnel@NAME
+   systemctl status ai-tunnel@NAME
    ```
-   You should see `active (running)` in green. Press `q` to leave the status view.
-6. **Pi:** check the model answers through the tunnel.
+   You should see `active (running)` in green, and a log line like `Tunnel for node1: Pi 127.0.0.1:11434 -> node1 localhost:11434`. Press `q` to leave the status view.
+6. **Pi:** check every phone answers through its tunnel.
    ```bash
-   curl http://localhost:11434/api/tags
+   ai-status
    ```
-   You should see some JSON listing `gemma3:1b`.
+   You should see one line per phone with `active` and `UP`, for example `node1  11434  active  UP  0.21s  (1 models)`.
 
-If port 11434 is busy on the Pi, change `127.0.0.1:11434` to `127.0.0.1:11435` in `/etc/systemd/system/ai-tunnel.service`, run `sudo systemctl daemon-reload` and `sudo systemctl restart ai-tunnel`, and use 11435 in `curl`.
+The Pi port for each phone comes from `~/.config/private-ai/phones.conf`. To change one, edit the number there, then run `sudo systemctl restart ai-tunnel@NAME`.
+
+### Moving from the old single-phone service
+
+If you installed the earlier `ai-tunnel.service` (no `@`), switch it off before step 5, so the two don't fight over port 11434. On the Pi:
+
+```bash
+sudo systemctl disable --now ai-tunnel
+sudo rm /etc/systemd/system/ai-tunnel.service
+sudo systemctl daemon-reload
+```
+
+You should see a `Removed ...` line and nothing else. Your first phone keeps port 11434, so the web chat and your `curl` commands work as before.
 
 ## Part 4: the real test, reboot
 
 1. **Phone:** restart the phone. Unlock it once after it starts (Android does not run apps before the first unlock). Wait about two minutes.
-2. **Pi:** run `curl http://localhost:11434/api/tags` again. You should see the same JSON, without having started anything by hand.
-3. **Pi:** restart the Pi with `sudo reboot`, wait for it to come back, and run the same `curl`.
+2. **Pi:** run `ai-status` again. You should see the phone `UP`, without having started anything by hand.
+3. **Pi:** restart the Pi with `sudo reboot`, wait for it to come back, and run `ai-status` again.
 
 ## If something goes wrong
 
-- **Pi:** see what the tunnel is doing: `journalctl -u ai-tunnel -n 30`. `Permission denied` means key login is not working; `Connection refused` or `timed out` means sshd is not running on the phone, or the IP changed.
+- **Pi:** `ai-status` shows which phone is `DOWN`. See what its tunnel is doing: `journalctl -u ai-tunnel@NAME -n 30`. `is not in .../phones.conf` means the label is missing from the phone list; `Permission denied` means key login is not working; `Connection refused` or `timed out` means sshd is not running on the phone, or the IP changed.
 - **Phone:** read `~/ai-server-boot.log` and `~/ollama.log`.
 - **Phone:** if the boot script never ran, open Termux:Boot once more and check its battery setting.
 
 ## How to undo
 
-- **Pi:** `sudo systemctl disable --now ai-tunnel`, then `sudo rm /etc/systemd/system/ai-tunnel.service` and `sudo systemctl daemon-reload`.
+- **Pi, one phone:** `sudo systemctl disable --now ai-tunnel@NAME`, and delete its line from `~/.config/private-ai/phones.conf`.
+- **Pi, everything:** do the above for each phone, then `sudo rm /etc/systemd/system/ai-tunnel@.service /usr/local/bin/ai-tunnel /usr/local/bin/ai-status` and `sudo systemctl daemon-reload`.
 - **Phone:** `rm ~/.termux/boot/start-ai-server`. You can then uninstall Termux:Boot.

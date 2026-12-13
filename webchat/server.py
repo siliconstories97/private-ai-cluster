@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Private AI chat: a small, password-protected web page served by the Pi.
 
-The browser talks to this server. This server talks to Ollama on the phone
-through the SSH tunnel (http://127.0.0.1:11434 by default). Ollama itself is
-never exposed to the network.
+The browser talks to this server. This server talks to Ollama on each phone
+through that phone's SSH tunnel. The phones and their Pi ports are listed in
+~/.config/private-ai/phones.conf (for example "node1 11434"), so the page can
+offer a phone menu. Ollama itself is never exposed to the network.
 
 Only the Python standard library is used, so there is nothing to install.
 
@@ -15,14 +16,17 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -34,7 +38,13 @@ CONFIG_FILE = Path(
 
 LISTEN_HOST = os.environ.get("CHAT_HOST", "0.0.0.0")  # reachable on home Wi-Fi
 LISTEN_PORT = int(os.environ.get("CHAT_PORT", "8080"))
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+PHONES_CONF = Path(
+    os.environ.get(
+        "PHONES_CONF", Path.home() / ".config" / "private-ai" / "phones.conf"
+    )
+)
+# Setting OLLAMA_URL skips phones.conf and uses that one address.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
 DEFAULT_MODEL = os.environ.get("CHAT_MODEL", "gemma3:1b")
 
 SESSION_HOURS = 12
@@ -61,6 +71,69 @@ def load_config():
 
 
 CONFIG = None
+PHONES = {}  # phone name -> Ollama address on the Pi, in phones.conf order
+
+NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
+
+
+def load_phones(conf=PHONES_CONF, override=OLLAMA_URL):
+    """Read phones.conf ("NAME PORT" per line) into {name: url}.
+
+    Each name and each port must be unique, the same rule the tunnel follows.
+    With no file, fall back to one phone on the usual port 11434.
+    """
+    if override:
+        return {"phone": override}
+    if not conf.exists():
+        return {"phone": "http://127.0.0.1:11434"}
+    phones, ports = {}, set()
+    for n, raw in enumerate(conf.read_text().splitlines(), 1):
+        line = raw.split("#", 1)[0].split()
+        if not line:
+            continue
+        if len(line) != 2 or not NAME_OK.match(line[0]) or not line[1].isdigit():
+            sys.exit(f"{conf} line {n}: expected 'NAME PORT', got: {raw.strip()}")
+        name, port = line[0], int(line[1])
+        if not 1024 <= port <= 65535:
+            sys.exit(f"{conf} line {n}: port {port} must be 1024 to 65535")
+        if name in phones or port in ports:
+            sys.exit(f"{conf} line {n}: name '{name}' or port {port} is used twice")
+        phones[name] = f"http://127.0.0.1:{port}"
+        ports.add(port)
+    if not phones:
+        sys.exit(f"{conf} lists no phones. Add a line like: node1 11434")
+    return phones
+
+
+def phone_up(url, timeout=2):
+    """True if Ollama answers on this address (through the phone's tunnel)."""
+    try:
+        with urllib.request.urlopen(url + "/api/tags", timeout=timeout) as r:
+            return r.status == 200
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+def phones_status():
+    """[{"name": ..., "up": True/False}] for every phone, checked in parallel."""
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        checks = {name: pool.submit(phone_up, url) for name, url in PHONES.items()}
+    return [{"name": name, "up": c.result()} for name, c in checks.items()]
+
+
+def unreachable(phone):
+    return f"Cannot reach Ollama on {phone or 'the phone'}. Is its SSH tunnel open?"
+
+
+def phone_url(name):
+    """The Ollama address for a phone name; the first phone if none is given.
+
+    Only names from phones.conf are accepted, so the browser can never make
+    this server connect to an address of its choosing.
+    """
+    if not name:
+        return next(iter(PHONES.values()))
+    return PHONES.get(name)
 
 
 def make_token():
@@ -153,10 +226,15 @@ class Handler(BaseHTTPRequestHandler):
             self.static_file("app.js", "text/javascript; charset=utf-8")
         elif path == "/login.js":
             self.static_file("login.js", "text/javascript; charset=utf-8")
+        elif path == "/api/phones":
+            if not self.logged_in():
+                return self.send_json(401, {"error": "Please log in"})
+            self.send_json(200, {"phones": phones_status()})
         elif path == "/api/models":
             if not self.logged_in():
                 return self.send_json(401, {"error": "Please log in"})
-            self.models()
+            query = parse_qs(urlsplit(self.path).query)
+            self.models(query.get("phone", [""])[0])
         else:
             self.send(404, b"Not found")
 
@@ -203,14 +281,17 @@ class Handler(BaseHTTPRequestHandler):
         )
         self.send_json(200, {"ok": True}, {"Set-Cookie": cookie})
 
-    def models(self):
+    def models(self, phone):
+        url = phone_url(phone)
+        if not url:
+            return self.send_json(400, {"error": f"Unknown phone: {phone[:40]}"})
         try:
-            with urllib.request.urlopen(OLLAMA_URL + "/api/tags", timeout=10) as r:
+            with urllib.request.urlopen(url + "/api/tags", timeout=10) as r:
                 tags = json.loads(r.read())
             names = [m["name"] for m in tags.get("models", [])]
             self.send_json(200, {"models": names, "default": DEFAULT_MODEL})
         except (urllib.error.URLError, OSError, ValueError):
-            self.send_json(502, {"error": "Cannot reach Ollama. Is the SSH tunnel open?"})
+            self.send_json(502, {"error": unreachable(phone)})
 
     def chat(self):
         data = self.read_json()
@@ -221,17 +302,21 @@ class Handler(BaseHTTPRequestHandler):
             for m in data["messages"]
             if isinstance(m, dict) and m.get("role") in ("system", "user", "assistant")
         ]
+        phone = str(data.get("phone") or "")
+        url = phone_url(phone)
+        if not url:
+            return self.send_json(400, {"error": f"Unknown phone: {phone[:40]}"})
         model = str(data.get("model") or DEFAULT_MODEL)
         body = json.dumps({"model": model, "messages": messages, "stream": True}).encode()
         req = urllib.request.Request(
-            OLLAMA_URL + "/api/chat", body, {"Content-Type": "application/json"}
+            url + "/api/chat", body, {"Content-Type": "application/json"}
         )
         try:
             upstream = urllib.request.urlopen(req, timeout=300)
         except urllib.error.HTTPError as e:
             return self.send_json(502, {"error": f"Ollama said: {e.read()[:300].decode(errors='replace')}"})
         except (urllib.error.URLError, OSError):
-            return self.send_json(502, {"error": "Cannot reach Ollama. Is the SSH tunnel open?"})
+            return self.send_json(502, {"error": unreachable(phone)})
 
         # Pass Ollama's stream (one JSON object per line) straight to the browser.
         self.send_response(200)
@@ -255,12 +340,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global CONFIG
+    global CONFIG, PHONES
     CONFIG = load_config()
+    PHONES = load_phones()
     server = ThreadingHTTPServer((LISTEN_HOST, LISTEN_PORT), Handler)
     server.daemon_threads = True
-    print(f"Chat page running on port {LISTEN_PORT}. Ollama at {OLLAMA_URL}.")
-    print("Open http://<Pi's IP>:%d on a device on your home Wi-Fi. Ctrl+C stops it." % LISTEN_PORT)
+    print(f"Chat page running on port {LISTEN_PORT}.")
+    for name, url in PHONES.items():
+        print(f"  Phone {name}: Ollama at {url}")
+    print(f"Open http://<Pi's IP>:{LISTEN_PORT} on a device on your home Wi-Fi. Ctrl+C stops it.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

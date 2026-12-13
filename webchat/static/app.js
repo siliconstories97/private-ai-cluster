@@ -4,6 +4,7 @@ const form = document.getElementById("f");
 const box = document.getElementById("q");
 const sendBtn = document.getElementById("send");
 const modelSel = document.getElementById("model");
+const phoneSel = document.getElementById("phone");
 
 let history = [];      // [{role, content}]
 let controller = null; // set while an answer is streaming
@@ -23,13 +24,36 @@ function busy(on) {
   sendBtn.classList.toggle("stop", on);
 }
 
+// The phones come from phones.conf on the Pi. Each shows a green dot if its
+// Ollama answers, red if not. The list refreshes every 30 seconds.
+async function loadPhones() {
+  const r = await fetch("/api/phones");
+  if (r.status === 401) return (location.href = "/login");
+  const data = await r.json();
+  if (!r.ok) return add("error", data.error);
+  const first = phoneSel.length === 0;
+  const keep = phoneSel.value;
+  phoneSel.length = 0;
+  for (const p of data.phones) {
+    const label = (p.up ? "\u{1F7E2} " : "\u{1F534} ") + p.name + (p.up ? "" : " (down)");
+    phoneSel.add(new Option(label, p.name, false, p.name === keep));
+  }
+  // On first load, start on the first phone that is up.
+  if (first) phoneSel.value = (data.phones.find((p) => p.up) || data.phones[0]).name;
+  if (first || phoneSel.value !== keep) await loadModels();
+}
+
+// Each phone can have different models, so ask the chosen phone for its list.
 async function loadModels() {
-  const r = await fetch("/api/models");
+  const keep = modelSel.value;
+  modelSel.length = 0;
+  const r = await fetch("/api/models?phone=" + encodeURIComponent(phoneSel.value));
   if (r.status === 401) return (location.href = "/login");
   const data = await r.json();
   if (!r.ok) return add("error", data.error);
   const names = data.models.length ? data.models : [data.default];
-  for (const n of names) modelSel.add(new Option(n, n, false, n === data.default));
+  const pick = names.includes(keep) ? keep : data.default;
+  for (const n of names) modelSel.add(new Option(n, n, false, n === pick));
 }
 
 async function ask(text) {
@@ -44,7 +68,7 @@ async function ask(text) {
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: modelSel.value, messages: history }),
+      body: JSON.stringify({ phone: phoneSel.value, model: modelSel.value, messages: history }),
       signal: controller.signal,
     });
     if (r.status === 401) return (location.href = "/login");
@@ -126,4 +150,6 @@ document.getElementById("logout").onclick = async () => {
   location.href = "/login";
 };
 
-loadModels();
+phoneSel.onchange = loadModels;
+loadPhones();
+setInterval(() => { if (!controller) loadPhones(); }, 30000);

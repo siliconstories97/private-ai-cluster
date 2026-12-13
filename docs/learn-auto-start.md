@@ -28,12 +28,12 @@ nohup ollama serve >> "$HOME/ollama.log" 2>&1 &
 
 On Linux (the Pi), the program that starts everything at boot is **systemd**. You describe a background program (a *service*) in a small text file called a *unit file*, and systemd starts it, watches it, and restarts it if it stops.
 
-**Here.** `scripts/pi/ai-tunnel.service`:
+**Here.** `scripts/pi/ai-tunnel@.service` (a template: one tunnel per phone, `%i` is the phone's label):
 - `[Unit]` with `After=network-online.target` means "wait until the network is up".
 - `[Service]` with `ExecStart=...` is the command to run, `User=ironpi` says which user runs it, and `Restart=always` plus `RestartSec=10` mean "if it stops, start it again after 10 seconds".
 - `[Install]` with `WantedBy=multi-user.target` means "start it at normal boot". `systemctl enable` turns that on.
 
-**Try it (Pi), after installing.** `systemctl status ai-tunnel` shows whether it's running. `journalctl -u ai-tunnel -n 20` shows its last 20 log lines. `sudo systemctl stop ai-tunnel` stops it, then `sudo systemctl start ai-tunnel` starts it again. Check with `curl` in between.
+**Try it (Pi), after installing.** `systemctl status ai-tunnel@node1` shows whether node1's tunnel is running. `journalctl -u ai-tunnel@node1 -n 20` shows its last 20 log lines. `sudo systemctl stop ai-tunnel@node1` stops it, then `sudo systemctl start ai-tunnel@node1` starts it again. Check with `ai-status` in between.
 
 ## 4. SSH tunnels (port forwarding)
 
@@ -54,15 +54,15 @@ On Linux (the Pi), the program that starts everything at boot is **systemd**. Yo
 
 **What our test showed.** When the connection was cut, autossh reconnected within seconds. When the connection closed *cleanly*, autossh stopped. In that case systemd's `Restart=always` starts it again. That's two layers of safety.
 
-**Try it (Pi), after installing.** Restart the phone's sshd (in Termux: `pkill sshd; sshd`), then watch the Pi reconnect with `journalctl -u ai-tunnel -f`. Press Ctrl+C to stop watching.
+**Try it (Pi), after installing.** Restart the phone's sshd (in Termux: `pkill sshd; sshd`), then watch the Pi reconnect with `journalctl -u ai-tunnel@node1 -f`. Press Ctrl+C to stop watching.
 
 ## 6. Key login and the SSH config file
 
 **Concept.** A service runs with nobody at the keyboard, so it can't type a password. Key login works without one: the Pi proves who it is with a private key, and the phone checks it against the public key it stores. `BatchMode=yes` tells ssh "never ask a question". If something needs a password, it fails straight away instead of waiting forever.
 
-`~/.ssh/config` lets you give a host a short name. `Host phone` holds the IP, port, username and key file, so the service just says `phone`. Your IP and username stay out of the repo.
+`~/.ssh/config` lets you give a host a short name. `Host node1` holds the IP, port, username and key file, so the service just says `node1`. Your IP and username stay out of the repo, and each phone has its own label.
 
-**Try it (Pi).** `ssh -G phone | grep -E '^(hostname|port|user|identityfile) '` prints the settings ssh will actually use for `phone`.
+**Try it (Pi).** `ssh -G node1 | grep -E '^(hostname|port|user|identityfile|hostkeyalias) '` prints the settings ssh will actually use for `node1`.
 
 ## How we tested before touching your devices
 

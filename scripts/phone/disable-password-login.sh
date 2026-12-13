@@ -18,7 +18,7 @@ BACKUP="$CONF.before-keys-only"
 # Step 1: safety check
 if [ ! -s "$KEYS" ]; then
   echo "STOP: $KEYS is missing or empty."
-  echo "Run scripts/pi/setup-ssh-key.sh on the Pi first, and check it says SUCCESS."
+  echo "Run scripts/pi/setup-ssh-key.sh NAME USERNAME PHONE_IP on the Pi first, and check it says SUCCESS."
   exit 1
 fi
 echo "[1/5] Found $(grep -c . "$KEYS") key(s) in $KEYS"

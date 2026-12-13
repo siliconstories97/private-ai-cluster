@@ -58,13 +58,15 @@ checks the password and then forwards the question to Ollama. A program that
 forwards requests like this is a *proxy*. It lets us add a lock (the password)
 in front of something that has none.
 
-**In our code.** `Handler.chat()` in `server.py` sends your messages to
-`OLLAMA_URL + "/api/chat"` and passes the answer back. It also drops any
+**In our code.** `Handler.chat()` in `server.py` looks up the chosen phone's
+address in the phone list (`phone_url()`), sends your messages to its
+`/api/chat` and passes the answer back. It accepts only labels from
+`phones.conf`, never an address from the browser. It also drops any
 message whose role isn't `system`, `user` or `assistant`, so only clean data
 reaches Ollama.
 
 **Try it.** Close the SSH tunnel (Ctrl+C in terminal 1) and ask something on
-the page. You get "Cannot reach Ollama. Is the SSH tunnel open?". The page
+the page. You get "Cannot reach Ollama on node1. Is its SSH tunnel open?". The page
 still works; only the part behind it is gone. Open the tunnel again.
 
 ---

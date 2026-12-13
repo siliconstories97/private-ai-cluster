@@ -1,0 +1,21 @@
+# systemd TEMPLATE service for the Raspberry Pi: one SSH tunnel per phone.
+# The text after "@" is the phone's name, and %i below is replaced by it:
+#   ai-tunnel@node1.service   -> tunnel to the phone called node1
+#   ai-tunnel@node2.service  -> tunnel to the phone called node2
+# Each phone needs a "Host NAME" entry in /home/ironpi/.ssh/config (key login)
+# and a line in /home/ironpi/.config/private-ai/phones.conf (its Pi port).
+# Install: see docs/auto-start.md.
+
+[Unit]
+Description=SSH tunnel to Ollama on phone %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=ironpi
+ExecStart=/usr/local/bin/ai-tunnel %i
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
