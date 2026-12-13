@@ -96,7 +96,7 @@ function renderAnswer(target, text) {
 
 function welcome() {
   const w = el("div", "welcome");
-  w.append(logoEl(), el("h2", "", "How can I help?"),
+  w.append(logoEl(), el("h2", "", "Hi, I’m Guru. How can I help?"),
     el("p", "", "Answers are written on your own phone, not in the cloud."));
   const chips = el("div", "chips");
   for (const [title, rest] of EXAMPLES) {

@@ -1,4 +1,4 @@
-# Web chat page (on the Pi)
+# Guru: the web chat page (on the Pi)
 
 A small chat page that the Pi serves on your home Wi-Fi. You open it in a
 browser (on your phone, laptop or the Pi itself), log in with a password, and
@@ -90,7 +90,8 @@ The first number, for example `192.168.1.50`, is the Pi's Wi-Fi address.
 
 While the phone works you see a **Thinking** animation with a timer, then
 the whole answer appears at once, formatted (lists, bold, code blocks with a
-Copy button). In **Settings** (the gear) you can switch to **Word by word**,
+Copy button). Markdown and HTML code boxes also have a **Preview**
+button; HTML previews run in a locked box with scripts turned off. In **Settings** (the gear) you can switch to **Word by word**,
 which shows each word as it is written, and pick a light or dark theme.
 These choices are saved in that browser only.
 

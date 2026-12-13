@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private AI chat: a small, password-protected web page served by the Pi.
+"""Guru, the private AI chat: a small, password-protected web page served by the Pi.
 
 The browser talks to this server. This server talks to Ollama on each phone
 through that phone's SSH tunnel. The phones and their Pi ports are listed in

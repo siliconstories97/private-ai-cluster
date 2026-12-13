@@ -8,6 +8,7 @@
 // It handles: paragraphs, # headings, - and 1. lists, > quotes, --- lines,
 // ``` code blocks (also while one is still being written), and inside a line
 // **bold**, *italic*, `code` and [links](https://...).
+// Markdown and HTML code blocks get a Preview button.
 
 (function () {
   function el(tag, cls, text) {
@@ -44,16 +45,59 @@
     if (last < text.length) parent.append(text.slice(last));
   }
 
+  // Which kind of preview a code block can have: "md", "html" or none.
+  function previewKind(lang, code) {
+    const l = (lang || "").toLowerCase();
+    if (l === "md" || l === "markdown") return "md";
+    if (l === "html" || l === "htm" || l === "xhtml") return "html";
+    if (!l && /^\s*(<!doctype html|<html[\s>])/i.test(code)) return "html";
+    return "";
+  }
+
+  // HTML preview inside a locked box (a "sandboxed iframe"). With an empty
+  // sandbox attribute the preview cannot run scripts, cannot open pop-ups or
+  // send forms, and counts as a separate, unknown website, so it can't read
+  // this page, your login cookie or your chat. The page's security rules
+  // (Content-Security-Policy) also apply inside it, so it can't load images
+  // or files from the internet either.
+  function htmlPreview(code) {
+    const f = document.createElement("iframe");
+    f.setAttribute("sandbox", "");
+    f.setAttribute("referrerpolicy", "no-referrer");
+    f.title = "HTML preview";
+    f.className = "html-preview";
+    f.srcdoc = code;
+    return f;
+  }
+
   function codeBlock(lang, code, onCopy) {
     const box = el("div", "code-block");
     const head = el("div", "code-head");
     head.append(el("span", "", lang || "code"));
+    const tools = el("div", "code-tools");
+    const kind = previewKind(lang, code);
+    const pre = el("pre");
+    pre.append(el("code", "", code));
+    if (kind) {
+      const prev = el("button", "", "Preview");
+      prev.type = "button";
+      let view = null; // the preview, made the first time it is opened
+      prev.onclick = () => {
+        const showing = box.classList.toggle("previewing");
+        prev.textContent = showing ? "Code" : "Preview";
+        if (showing && !view) {
+          view = kind === "html" ? htmlPreview(code) : el("div", "md md-preview");
+          if (kind === "md") view.append(render(code, onCopy));
+          box.append(view);
+        }
+      };
+      tools.append(prev);
+    }
     const btn = el("button", "", "Copy");
     btn.type = "button";
     btn.onclick = () => onCopy(code, btn);
-    head.append(btn);
-    const pre = el("pre");
-    pre.append(el("code", "", code));
+    tools.append(btn);
+    head.append(tools);
     box.append(head, pre);
     return box;
   }

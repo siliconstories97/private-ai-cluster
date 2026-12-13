@@ -3,6 +3,25 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: the page is now "Guru", with code previews
+
+- **Concept:** a *sandbox* is a locked room for code you don't trust. An
+  HTML preview shows a web page made by the model inside a sandboxed
+  `iframe` (a page within the page). With an empty `sandbox` setting the
+  preview can't run scripts, send forms or open pop-ups, and it counts as an
+  unknown separate website, so it can't read the chat, your login cookie or
+  anything else on Guru. The page's security rules (Content-Security-Policy)
+  also stop it loading anything from the internet.
+- **How we built it:** `markdown.js` gives Markdown and HTML code boxes a
+  **Preview** button next to **Copy**. Markdown previews reuse the same safe
+  formatter as the answers; HTML goes into
+  `<iframe sandbox="" srcdoc="...">`. The name "Private AI" became "Guru" in
+  `chat.html`, `login.html` and the start screen.
+- **Try it yourself:** ask Guru "Write a small HTML page with a button that
+  shows an alert". Press **Preview**: the page appears, but the button does
+  nothing, because scripts are blocked in the sandbox. That is the sandbox
+  doing its job.
+
 ## 13 Dec 2026: a modern chat page that feels faster
 
 - **Concept:** *perceived speed*. The phone still writes about 7 words a
