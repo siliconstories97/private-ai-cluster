@@ -16,6 +16,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 - The Pi reaches Ollama only through an SSH tunnel (`-L 11434:localhost:11434`).
 - Ollama has no password, so do **not** set `OLLAMA_HOST=0.0.0.0`.
 - Claude Code on the Pi can run commands on the phone over SSH.
+- Web chat page (`webchat/`): a small Python server on the Pi (port 8080, password login) serves a chat page on home Wi-Fi and passes chats to Ollama through the tunnel, streaming answers word by word. Setup steps: `webchat/README.md`.
 
 ## Current status
 Working end to end. A test question sent from the Pi through the tunnel was answered by `gemma3:1b` on the phone.
@@ -61,7 +62,7 @@ If port 11434 is busy on the Pi, use 11435 as the first number in the tunnel and
 | Test API through SSH tunnel | Done | 16 Dec 2026 | 13 Dec 2026 |
 | Compare 1B and 3B models | To do | 19 Dec 2026 | |
 | Switch SSH to keys only | To do | 20 Dec 2026 | |
-| Build web chat page on Pi | To do | 24 Dec 2026 | |
+| Build web chat page on Pi | In progress (code written, to test on Pi) | 24 Dec 2026 | |
 | Auto-start server and tunnel | To do | 27 Dec 2026 | |
 
 Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
@@ -71,6 +72,7 @@ Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
 2. Set up SSH key login from the Pi, check it works, then turn off password login on the phone.
 
 ## Later ideas
+- Reach the chat page away from home through a private VPN (Tailscale or WireGuard), never by opening a router port.
 - Network monitor that flags unknown devices, with the local model summarising alerts.
 - Security lab: scan my own phone with `nmap`, watch traffic with `tcpdump`.
 - AI log helper for the Pi's logs.
