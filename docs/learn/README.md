@@ -1,0 +1,51 @@
+# Learning guide: how the private AI server works
+
+This folder explains the ideas behind this project, one idea per chapter.
+Each chapter has three parts:
+
+1. **The idea in plain words.** What it is and why it exists.
+2. **How this project uses it.** The real commands and files in this repo.
+3. **Try it yourself.** A small, safe exercise you run on your own devices.
+
+You do not need to read it all at once. Read a chapter, do its exercise,
+then come back for the next one.
+
+## Chapters
+
+| # | Chapter | You will learn |
+| --- | --- | --- |
+| 1 | [The big picture](01-big-picture.md) | How the phone, the Pi and your browser fit together |
+| 2 | [Local AI models and Ollama](02-local-llms-ollama.md) | What a model is, what Ollama does, what an API is |
+| 3 | [SSH and key pairs](03-ssh-and-keys.md) | Logging in to another computer safely, without a password |
+| 4 | [SSH tunnels](04-ssh-tunnels.md) | Reaching a service that is locked to "this device only" |
+| 5 | [Starting things automatically](05-auto-start.md) | Termux:Boot, systemd services and autossh |
+| 6 | [The web chat page](06-web-chat.md) | Web servers, logins, cookies and streaming answers |
+
+The [learning log](learning-log.md) has a short "what you learned" note for
+each piece of work done in this project.
+
+## How to learn while Claude does the work
+
+- **Read the concept first, then the steps.** Each guide in `docs/` (for
+  example `docs/ssh-keys-only.md`) is the *how*. This folder is the *why*.
+- **Type the commands yourself** on the phone and the Pi, even when a script
+  could do it. Your fingers remember what your eyes skim.
+- **Predict before you run.** Before each command, say out loud what you
+  expect to see. When the output is different, that is where the learning is.
+- **Break things on purpose, safely.** Each "try it yourself" exercise shows
+  what an error looks like, so it will not scare you when it happens for real.
+- **Ask "why?"** Whenever Claude gives you a command you don't understand,
+  ask what each part does. That is always a good question.
+
+## Words you will meet
+
+| Word | Plain meaning |
+| --- | --- |
+| Terminal / shell | The text window where you type commands |
+| Termux | An app that gives the Android phone a Linux terminal |
+| Server | A program that waits for requests and answers them |
+| Port | A numbered "door" on a device. One program listens behind each door |
+| localhost / 127.0.0.1 | "This same device". Only programs on the device itself can reach it |
+| IP address | The device's address on your Wi-Fi, such as `192.168.1.23` |
+| API | A way for programs to talk to a program, by sending it requests |
+| JSON | A text format for data, with `{"name": "value"}` pairs |
