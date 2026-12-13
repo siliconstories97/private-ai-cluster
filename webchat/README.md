@@ -93,6 +93,10 @@ the whole answer appears at once, formatted (lists, bold, code blocks with a
 Copy button). Markdown and HTML code boxes also have a **Preview**
 button; HTML previews run in a locked box with scripts turned off. In **Settings** (the gear) you can switch to **Word by word**,
 which shows each word as it is written, and pick a light or dark theme.
+You can keep typing while Guru answers. Sending then **interrupts**: Guru
+stops, keeps what it wrote, and answers your new message with both in mind.
+In Settings you can choose **Wait in line** instead, so your message is sent
+when the current answer is finished. With an empty box the button is Stop.
 These choices are saved in that browser only.
 
 To stop the page, press `Ctrl+C` in terminal 2.

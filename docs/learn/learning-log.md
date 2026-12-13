@@ -3,6 +3,27 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: steering Guru while it answers
+
+- **Concept:** a chat model has no memory of its own. Every time you send,
+  the page sends the *whole conversation* so far (the "history"), and the
+  model answers the last message with all of it in mind. So to "steer" an
+  answer, the page stops the current one, keeps the part already written in
+  the history, and sends your new message after it. Stopping also frees the
+  phone at once: when the page hangs up, Ollama stops writing.
+- **How we built it:** the message box never locks. While Guru answers, the
+  round button is **Stop** when the box is empty and **Send** when you have
+  typed. In `app.js`, Send then either *interrupts* (default: abort the
+  request with an `AbortController`, mark the answer "interrupted", send the
+  new message) or, in Settings, *waits in line* (the message shows greyed
+  out and is sent when the answer finishes). A `waiting` list holds those
+  messages in order.
+- **Try it yourself:** ask "List 10 uses of a Raspberry Pi", and while it is
+  thinking send "only 3, please". Guru stops and gives 3. Then open browser
+  developer tools (on a computer, F12 > Network), send again and click the
+  `chat` request: under Payload you can see the whole history being sent,
+  including the interrupted answer.
+
 ## 13 Dec 2026: the page is now "Guru", with code previews
 
 - **Concept:** a *sandbox* is a locked room for code you don't trust. An

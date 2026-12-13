@@ -12,12 +12,16 @@ const sheet = document.getElementById("sheet");
 let history = [];      // [{role, content}]
 let controller = null; // set while an answer is being written
 let phoneUp = {};      // phone name -> true/false, from the last check
+let waiting = [];      // messages typed while Guru was answering: [{text, bubble}]
+let steering = false;  // true when the current answer was stopped by a new message
+let chatId = 0;        // goes up on "New chat", so an old answer can't land in a new chat
 
 // Settings are kept in this browser (localStorage), not on the Pi.
 const stored = (key, allowed) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : allowed[0]);
 const settings = {
   reveal: stored("reveal", ["all", "live"]),        // "all at once" or "word by word"
   theme: stored("theme", ["auto", "light", "dark"]),
+  steer: stored("steer", ["interrupt", "queue"]), // what Send does while Guru answers
 };
 
 const EXAMPLES = [
@@ -186,9 +190,14 @@ function thinking(target, phone) {
 }
 
 // ---------- asking a question ----------
-async function ask(text) {
+// `bubble` is the message's bubble if it is already on screen (a waiting one).
+async function ask(text, bubble) {
+  const myChat = chatId;
   history.push({ role: "user", content: text });
-  row("user").textContent = text;
+  if (bubble) {
+    bubble.parentElement.classList.remove("queued");
+    bubble.parentElement.querySelector(".queued-label")?.remove();
+  } else row("user").textContent = text;
   toBottom();
 
   const out = row("assistant");
@@ -260,19 +269,30 @@ async function ask(text) {
   } finally {
     indicator.stop();
     const stopped = controller?.signal.aborted;
+    const steered = steering;
+    steering = false;
     controller = null;
     busy(false);
+    if (myChat !== chatId) return; // "New chat" was pressed meanwhile
     if (answer) {
+      // A partial answer stays in the history, so the model sees what it
+      // had said before your new message.
       history.push({ role: "assistant", content: answer });
       finish(out, answerEl, answer, {
-        phone, model, stats, stopped: stopped || failed,
+        phone, model, stats, failed,
+        stopped: steered ? "interrupted" : stopped || failed ? "stopped" : "",
         seconds: (performance.now() - started) / 1000,
       });
     } else {
       out.parentElement.remove(); // nothing was written: remove the indicator
-      history.pop(); // and drop the question, so it can be asked again
+      // Keep the question if you are steering (your next message adds to it);
+      // otherwise drop it, so it can be asked again.
+      if (!steered) history.pop();
     }
-    box.focus();
+    // Send the next waiting message, if any.
+    const next = waiting.shift();
+    if (next) ask(next.text, next.bubble);
+    else box.focus();
   }
 }
 
@@ -288,7 +308,7 @@ function finish(out, answerEl, answer, info) {
   const bits = [info.phone, info.model, `${info.seconds.toFixed(1)} s`];
   const s = info.stats;
   if (s?.eval_count && s?.eval_duration) bits.push(`${(s.eval_count / (s.eval_duration / 1e9)).toFixed(1)} tokens/s`);
-  if (info.stopped) bits.push("stopped");
+  if (info.stopped) bits.push(info.stopped);
   const btn = el("button");
   btn.type = "button";
   btn.innerHTML = '<svg><use href="#i-copy"/></svg>'; // a fixed icon
@@ -300,24 +320,53 @@ function finish(out, answerEl, answer, info) {
 }
 
 // ---------- the message box ----------
-function busy(on) {
-  sendBtn.classList.toggle("stop", on);
-  sendBtn.setAttribute("aria-label", on ? "Stop" : "Send");
+// The box always stays usable. While Guru answers, the button is Stop when
+// the box is empty, and Send when you have typed something.
+function busy() {
+  box.placeholder = controller
+    ? (settings.steer === "queue" ? "Add a message, it sends when Guru finishes…" : "Add more, Guru will stop and read it…")
+    : "Ask anything…";
   updateSend();
 }
 function updateSend() {
-  sendBtn.disabled = !controller && !box.value.trim();
+  const typed = !!box.value.trim();
+  const stop = !!controller && !typed;
+  sendBtn.classList.toggle("stop", stop);
+  sendBtn.setAttribute("aria-label", stop ? "Stop" : "Send");
+  sendBtn.disabled = !controller && !typed;
+}
+
+// A message typed while Guru answers. It shows at once, marked as waiting.
+function addWaiting(text, label) {
+  const bubble = row("user");
+  bubble.textContent = text;
+  const r = bubble.parentElement;
+  r.classList.add("queued");
+  r.append(el("span", "queued-label", label));
+  waiting.push({ text, bubble });
+  toBottom();
 }
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (controller) return controller.abort();
   const text = box.value.trim();
+  if (controller && !text) return controller.abort(); // Stop
   if (!text) return;
   box.value = "";
   box.style.height = "";
+  if (!controller) {
+    updateSend();
+    return ask(text);
+  }
+  // Guru is still answering: steer it.
+  if (settings.steer === "queue") {
+    addWaiting(text, "Waiting, sends when Guru finishes");
+  } else {
+    addWaiting(text, "Sending, stopping the current answer…");
+    steering = true;
+    controller.abort();
+  }
   updateSend();
-  ask(text);
 });
 
 // Enter sends, Shift+Enter makes a new line (on a computer or iPad keyboard).
@@ -335,6 +384,8 @@ box.addEventListener("input", () => {
 
 // ---------- header buttons and settings ----------
 document.getElementById("clear").onclick = () => {
+  chatId++;
+  waiting = [];
   controller?.abort();
   history = [];
   welcome();
@@ -349,21 +400,26 @@ function revealNote() {
   document.getElementById("reveal-note").textContent = settings.reveal === "all"
     ? "Shows a thinking animation, then the whole answer at once. The total time is the same; you just see it in one go."
     : "Shows each word as soon as the phone writes it. You start reading sooner.";
+  document.getElementById("steer-note").textContent = settings.steer === "interrupt"
+    ? "Guru stops, keeps what it wrote so far, and answers your new message with everything in mind."
+    : "Guru finishes the current answer first, then answers your new message.";
 }
 
 document.getElementById("settings").onclick = () => {
   sheet.querySelector(`input[name=reveal][value=${settings.reveal}]`).checked = true;
   sheet.querySelector(`input[name=theme][value=${settings.theme}]`).checked = true;
+  sheet.querySelector(`input[name=steer][value=${settings.steer}]`).checked = true;
   revealNote();
   sheet.showModal();
 };
 sheet.addEventListener("change", (e) => {
   const { name, value } = e.target;
-  if (name !== "reveal" && name !== "theme") return;
+  if (!(name in settings)) return;
   settings[name] = value;
   localStorage.setItem(name, value);
   if (name === "theme") applyTheme();
   revealNote();
+  busy();
 });
 sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // tap outside closes
 

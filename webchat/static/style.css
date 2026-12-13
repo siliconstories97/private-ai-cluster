@@ -140,6 +140,9 @@ button { cursor: pointer; }
   background: var(--me); color: var(--me-fg); white-space: pre-wrap;
 }
 .row.assistant .bubble { flex: 1; padding-top: 3px; }
+.row.user.queued { flex-direction: column; align-items: flex-end; gap: 4px; }
+.row.user.queued .bubble { opacity: .65; }
+.queued-label { font-size: .74rem; color: var(--muted); }
 .row.error { justify-content: center; }
 .row.error .bubble {
   font-size: .9rem; color: var(--danger); padding: 8px 14px; border-radius: 12px;
