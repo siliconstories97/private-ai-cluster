@@ -22,7 +22,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 ## Current status
 Working end to end. A test question sent from the Pi through the tunnel was answered by `gemma3:1b` on the phone.
 - Test result: about 8.8 s total, 3.3 s of it loading the model, about 7 tokens per second.
-- 5 of 9 tasks done (see table). Next task: compare 1B and 3B models.
+- 6 of 10 tasks done (see table). SSH to the phone (`node1`) now accepts keys only; password login is refused. Next task: compare 1B and 3B models.
 
 ## Decisions made
 - **Keep stock Android + Termux** for now. Wiping the phone (LineageOS, postmarketOS) was discussed and postponed: no beginner-friendly build for this phone, and a flashing mistake can brick it.
@@ -65,7 +65,7 @@ ai-status
 ## Auto-start (written, not yet installed)
 - `scripts/phone/start-ai-server`: Termux:Boot script that starts `sshd` and `ollama serve` when the phone boots.
 - `scripts/pi/ai-tunnel@.service` + `scripts/pi/ai-tunnel`: systemd template service on the Pi, one tunnel per phone (`ai-tunnel@node1`, ...), kept up with `autossh`. Uses the `Host NAME` entry in `~/.ssh/config` and the port from `phones.conf`. Replaced the single-phone `ai-tunnel.service` (migration in `docs/many-phones.md` Part A).
-- Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn-auto-start.md`. Depends on "Switch SSH to keys only" (`docs/ssh-keys-only.md`) being done first.
+- Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn-auto-start.md`. Needed "Switch SSH to keys only" (`docs/ssh-keys-only.md`), which is done.
 
 ## Plan and ETAs
 | Task | Status | ETA | Done on |
@@ -76,7 +76,7 @@ ai-status
 | Install Ollama and run gemma3:1b | Done | 15 Dec 2026 | 13 Dec 2026 |
 | Test API through SSH tunnel | Done | 16 Dec 2026 | 13 Dec 2026 |
 | Compare 1B and 3B models | To do | 19 Dec 2026 | |
-| Switch SSH to keys only | To do | 20 Dec 2026 | |
+| Switch SSH to keys only | Done | 20 Dec 2026 | 13 Dec 2026 |
 | Build web chat page on Pi | In progress (code written, to test on Pi) | 24 Dec 2026 | |
 | Auto-start server and tunnel | To do | 27 Dec 2026 | |
 | Support several phones (cluster) | In progress (code written, to install on Pi) | 31 Dec 2026 | |
@@ -85,8 +85,7 @@ Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
 
 ## Next steps
 1. Pull a 3B model on the phone (for example `ollama pull gemma3:4b` or a 3B model; check RAM use) and compare speed, RAM and answer quality against `gemma3:1b`. Record the results in the tracker notes.
-2. Set up SSH key login from the Pi, check it works, then turn off password login on the phone. Guide and scripts are ready: follow `docs/ssh-keys-only.md` (scripts in `scripts/pi/` and `scripts/phone/`, rollback in step 7). The setup script now takes a label first: `./scripts/pi/setup-ssh-key.sh node1 USERNAME PHONE_IP`. After it is done, the tunnel command becomes `ssh -N -L 11434:localhost:11434 node1`.
-3. Move the first phone to the multi-phone setup (`docs/many-phones.md` Part A), then add the two spare phones as `node2` and `node3` (Part B).
+2. Move the first phone to the multi-phone setup (`docs/many-phones.md` Part A), then add the two spare phones as `node2` and `node3` (Part B).
 
 ## Later ideas
 - Alert my own phone (for example with ntfy) when a node goes down, using `ai-status`'s exit code.
