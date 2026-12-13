@@ -95,6 +95,11 @@ Also in the tracker, sheet "Future ideas". No work on these yet.
 - **GPU acceleration research:** llama.cpp with Vulkan on the phone's Mali GPU (Dimensity 1200).
 - **Down-alerts** to my own phone via ntfy when a node goes down, using `ai-status`'s exit code.
 - **The Pi rejoins as its own node**, running its own Ollama on a separate port (not 11434), listed in `phones.conf`.
+- **Saved conversations** in a sidebar, like threads, with chat history stored on the Pi. Easy.
+- **Parallel conversations across phones:** each chat runs on whichever phone is free, so 3 phones answer 3 chats at once. Builds on `phones.conf` and the status checks. Medium.
+- **A coordinator** that splits a big ask into smaller tasks, sends them to the phones and combines the answers. Hard, but a good learning project.
+- **Tool-using agents:** the model runs actions (search files, run commands), for example `llama3.2:3b` with tool calling.
+- Honest limit for the last two: 1B to 3B models on a phone CPU are much weaker at planning and much slower than a large cloud model, so they suit simple tasks only.
 
 ## Later ideas
 - Reach the chat page away from home through a private VPN (Tailscale or WireGuard), never by opening a router port.
