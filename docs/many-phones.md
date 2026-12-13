@@ -14,6 +14,20 @@ phone's model, so two Nord 2s can be `node1` and `node2` (or `nord2-a` and
 `nord2-b`). Stick a label on each physical phone too. Below, replace `NAME`
 with the label of the phone you are working on.
 
+**Is Ollama installed on the Pi too?** Then it already listens on port 11434
+on the Pi, and it would answer instead of your phone, even when the phone is
+switched off. Check on the Pi with `sudo ss -ltnp | grep 11434`: you should
+see `ssh` there, or nothing before the tunnel starts. If you see `ollama`,
+stop it from starting with the Pi:
+
+```bash
+sudo systemctl disable --now ollama
+```
+
+You should see a `Removed ...` line. (Later the Pi could join the cluster as
+its own node on a different port. That is a separate step.) The tunnel and
+`ai-status` now refuse to treat another program on the port as the phone.
+
 ---
 
 ## Part A. Move your first phone to the new setup
@@ -145,6 +159,9 @@ Repeat for each new phone.
   - `phone unreachable`: the phone is off, asleep, or off the Wi-Fi.
   - `phone reachable, but Ollama is not answering`: start `ollama serve`
     on that phone.
+  - `WRONG port 11434 on the Pi is used by 'ollama'`: a program on the Pi
+    itself holds that phone's port, usually an Ollama installed on the Pi.
+    See "Is Ollama installed on the Pi too?" at the top.
   - `WRONG ... says it is 'node3'`: two phones have swapped IPs. Check each
     phone's IP in Android Settings > Wi-Fi and fix the router reservations.
 - **Chat page:** a red dot next to a phone. The dots refresh every 30

@@ -3,6 +3,22 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: node1 was "up" with the phone switched off
+
+- **Concept:** a port is a door with room for one program. Ollama was also
+  installed on the Pi and held 11434, so the tunnel could not open its
+  entrance there, and the Pi's own Ollama answered every question. A health
+  check that only asks "does someone answer?" was fooled. A good check also
+  asks "is it the right someone?".
+- **How we fixed it:** `ss -ltnp` lists who listens on each port. The tunnel
+  (`ai-tunnel`) now refuses to start if its port is taken and says by whom.
+  `ai-status` shows `WRONG` when the port is not held by `ssh`, or when the
+  phone is unreachable but something still answers. The chat page shows a red
+  dot and refuses to send chats there. `setup-ssh-key.sh` skips busy ports.
+- **Try it yourself:** run `sudo ss -ltnp | grep 11434` on the Pi. Read the
+  last part of the line: which program is behind that door? Then do exercise
+  5 in chapter [7](07-many-phones.md).
+
 ## 13 Dec 2026: getting ready for several phones
 
 - **Concept:** to grow from one machine to many, give each one a unique

@@ -10,7 +10,9 @@
 #   node3      11436  DOWN    phone reachable, but Ollama is not answering
 #
 # Three checks per phone:
-#   tunnel  is its ai-tunnel@NAME service running on the Pi?
+#   tunnel  is its ai-tunnel@NAME service running on the Pi, and is the port
+#           really held by the tunnel (ssh), not by another program such as
+#           an Ollama installed on the Pi itself?
 #   phone   can the Pi log in to it, and does it say the right name?
 #           (setup-ssh-key.sh saved the name on the phone in ~/.node-name)
 #   ollama  does Ollama answer through the tunnel?
@@ -32,11 +34,22 @@ trap 'rm -rf "$WORK"' EXIT
 
 # Check one phone and write its result line to $WORK/<number>.
 check_one() {
-  local n="$1" name="$2" port="$3" tunnel="-" label="" ssh_ok=0 time models status details
+  local n="$1" name="$2" port="$3" tunnel="-" label="" ssh_ok=0 owner="-" line time models status details
 
   if command -v systemctl > /dev/null; then
     tunnel="$(systemctl is-active "ai-tunnel@$name" 2> /dev/null)" || true
     tunnel="${tunnel:--}"  # no answer from systemd: skip this check
+  fi
+
+  # Who listens on this port on the Pi? It should be ssh (the tunnel).
+  if command -v ss > /dev/null; then
+    line="$(ss -Hltnp "sport = :$port" 2> /dev/null | head -n 1)"
+    if [ -z "$line" ]; then
+      owner=""
+    else
+      owner="$(printf '%s' "$line" | grep -o 'users:(("[^"]*' | cut -d'"' -f2)"
+      owner="${owner:-a program of another user}"
+    fi
   fi
 
   # Log in and read the name the phone has for itself. Empty if it has none.
@@ -63,7 +76,15 @@ check_one() {
     fi
   fi
 
-  if [ "$ssh_ok" -eq 1 ] && [ -n "$label" ] && [ "$label" != "$name" ]; then
+  # Ollama answered, but not through the tunnel, or the phone is not reachable:
+  # something on the Pi itself is answering. Never report that as UP.
+  if [ "$owner" != "-" ] && [ -n "$owner" ] && [ "$owner" != "ssh" ]; then
+    status=WRONG
+    details="port $port on the Pi is used by '$owner', not by $name's tunnel (Ollama on the Pi? sudo systemctl disable --now ollama)"
+  elif [ "$status" = UP ] && [ "$ssh_ok" -eq 0 ]; then
+    status=WRONG
+    details="something answers on port $port, but $name is unreachable. Check: sudo ss -ltnp | grep $port"
+  elif [ "$ssh_ok" -eq 1 ] && [ -n "$label" ] && [ "$label" != "$name" ]; then
     status=WRONG
     details="the phone at this address says it is '$label'. Did two phones swap IPs?"
   elif [ "$ssh_ok" -eq 1 ] && [ -z "$label" ]; then
