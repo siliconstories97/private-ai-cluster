@@ -77,7 +77,7 @@ Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
 
 ## Next steps
 1. Pull a 3B model on the phone (for example `ollama pull gemma3:4b` or a 3B model; check RAM use) and compare speed, RAM and answer quality against `gemma3:1b`. Record the results in the tracker notes.
-2. Set up SSH key login from the Pi, check it works, then turn off password login on the phone.
+2. Set up SSH key login from the Pi, check it works, then turn off password login on the phone. Guide and scripts are ready: follow `docs/ssh-keys-only.md` (scripts in `scripts/pi/` and `scripts/phone/`, rollback in step 7). After it is done, the tunnel command becomes `ssh -N -L 11434:localhost:11434 phone`.
 
 ## Later ideas
 - Reach the chat page away from home through a private VPN (Tailscale or WireGuard), never by opening a router port.
