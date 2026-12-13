@@ -22,7 +22,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 ## Current status
 Working end to end. A test question sent from the Pi through the tunnel was answered by `gemma3:1b` on the phone.
 - Test result: about 8.8 s total, 3.3 s of it loading the model, about 7 tokens per second.
-- 6 of 10 tasks done (see table). SSH to the phone (`node1`) now accepts keys only; password login is refused. Next task: compare 1B and 3B models.
+- 7 of 10 tasks done (see table). SSH to the phone (`node1`) now accepts keys only; password login is refused. The web chat page works on the real Pi and phone. Next task: compare 1B and 3B models.
 
 ## Decisions made
 - **Keep stock Android + Termux** for now. Wiping the phone (LineageOS, postmarketOS) was discussed and postponed: no beginner-friendly build for this phone, and a flashing mistake can brick it.
@@ -77,7 +77,7 @@ ai-status
 | Test API through SSH tunnel | Done | 16 Dec 2026 | 13 Dec 2026 |
 | Compare 1B and 3B models | To do | 19 Dec 2026 | |
 | Switch SSH to keys only | Done | 20 Dec 2026 | 13 Dec 2026 |
-| Build web chat page on Pi | In progress (code written, to test on Pi) | 24 Dec 2026 | |
+| Build web chat page on Pi | Done | 24 Dec 2026 | 13 Dec 2026 |
 | Auto-start server and tunnel | To do | 27 Dec 2026 | |
 | Support several phones (cluster) | In progress (code written, to install on Pi) | 31 Dec 2026 | |
 
