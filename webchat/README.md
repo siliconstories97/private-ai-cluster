@@ -1,0 +1,111 @@
+# Web chat page (on the Pi)
+
+A small chat page that the Pi serves on your home Wi-Fi. You open it in a
+browser (on your phone, laptop or the Pi itself), log in with a password, and
+chat with the model on the phone. Answers appear word by word as they are made.
+
+```
+browser ──(home Wi-Fi, port 8080, password)──▶ Pi: webchat/server.py
+                                                │
+                                                ▼  localhost:11434
+                                         SSH tunnel ──▶ phone: Ollama
+```
+
+Why it is built this way:
+- **Ollama stays hidden.** Only the Pi talks to Ollama, through the SSH tunnel
+  you already use. We still never set `OLLAMA_HOST=0.0.0.0`.
+- **Nothing to install.** It uses only Python, which the Pi already has.
+- **Password is never stored.** Only a salted hash is kept, in
+  `~/.config/private-ai-chat/config.json`, outside this repo.
+- **Chats stay in your browser tab.** The server does not save or log them.
+  "New chat" or closing the tab forgets the conversation.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `server.py` | The web server. Checks the password and passes chats to Ollama. |
+| `set_password.py` | Sets or changes the chat password. |
+| `static/` | The login page and chat page (HTML and JavaScript). |
+| `LEARN.md` | The ideas behind this page, where they are in the code, and small exercises. |
+
+## First-time setup
+
+Do these one at a time, and check you see what is described.
+
+**1. Pi: get the new files.**
+```bash
+cd ~/projects/private-ai-server
+git pull
+ls webchat
+```
+You should see `README.md  server.py  set_password.py  static`.
+
+**2. Pi: choose a password.**
+```bash
+python3 webchat/set_password.py
+```
+It asks twice; typing is hidden. Use at least 10 characters, different from
+your phone or SSH password. You should see `Password saved (as a hash) in ...`.
+
+**3. Make sure the tunnel is open.** Phone: `sshd` and `ollama serve` running in
+Termux. Pi, terminal 1:
+```bash
+ssh -p 8022 -L 11434:localhost:11434 USERNAME@PHONE_IP
+```
+Leave that window open.
+
+**4. Pi, terminal 2: start the chat page.**
+```bash
+cd ~/projects/private-ai-server
+python3 webchat/server.py
+```
+You should see `Chat page running on port 8080. Ollama at http://127.0.0.1:11434.`
+Leave it running. Each visit prints one short line here.
+
+**5. Find the Pi's address.** Pi, terminal 3:
+```bash
+hostname -I
+```
+The first number, for example `192.168.1.50`, is the Pi's Wi-Fi address.
+
+**6. Open the page.** On any device on the same Wi-Fi, open
+`http://192.168.1.50:8080` (use your number). On the Pi itself,
+`http://localhost:8080` also works. Log in and ask something short.
+
+To stop the page, press `Ctrl+C` in terminal 2.
+
+## Settings (optional)
+
+Set these in front of the command, for example
+`CHAT_PORT=8081 python3 webchat/server.py`.
+
+| Setting | Default | Use it when |
+|---|---|---|
+| `CHAT_PORT` | `8080` | Port 8080 is already used on the Pi. |
+| `OLLAMA_URL` | `http://127.0.0.1:11434` | Your tunnel uses 11435: `OLLAMA_URL=http://127.0.0.1:11435`. |
+| `CHAT_MODEL` | `gemma3:1b` | You want another model selected first. The menu lists every model the phone has. |
+| `CHAT_HOST` | `0.0.0.0` | Set `127.0.0.1` to allow only the Pi itself. |
+
+## If something goes wrong
+
+- **"Cannot reach Ollama. Is the SSH tunnel open?"** The tunnel (step 3) is
+  closed, or `ollama serve` stopped on the phone. Start them again and reload.
+- **The page does not open from another device.** Check you used the Pi's
+  address from `hostname -I` and `:8080`. If the Pi has a firewall (`ufw`),
+  allow the port from your home network only, for example
+  `sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp`.
+- **"Too many tries. Wait a minute."** 5 wrong passwords lock logins from that
+  device for 60 seconds.
+- **Forgot the password.** Run `python3 webchat/set_password.py` again. This also
+  logs out every browser.
+
+## Limits to know
+
+- The page uses plain `http`, not `https`. On your own home Wi-Fi that is a
+  reasonable start, but don't open port 8080 on your router to the internet.
+- **Later: use it away from home with a private VPN** such as Tailscale or
+  WireGuard. The page stays off the public internet and only your own devices
+  can reach it. That is a separate step for later.
+- Starting the page automatically when the Pi boots belongs with the
+  "Auto-start server and tunnel" task.

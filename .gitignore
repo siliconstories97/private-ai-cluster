@@ -2,3 +2,4 @@
 *.pem
 id_*
 .env
+__pycache__/
