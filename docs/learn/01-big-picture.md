@@ -37,6 +37,10 @@ Follow one question through the system:
 5. Ollama runs the `gemma3:1b` model and sends the answer back the same way,
    word by word.
 
+**More phones later.** Each extra phone gets a label (`node1`, `node2`, ...),
+its own tunnel and its own entrance number on the Pi (11434, 11435, ...). The
+picture above simply repeats once per phone. Chapter 7 explains how.
+
 Each layer has one job, and each one has its own chapter:
 
 | Layer | Job | Chapter |
@@ -46,6 +50,7 @@ Each layer has one job, and each one has its own chapter:
 | SSH tunnel | Carry the request safely | [4](04-ssh-tunnels.md) |
 | Termux:Boot, systemd, autossh | Start it all after a reboot | [5](05-auto-start.md) |
 | Web chat page | Give you a friendly, password-protected page | [6](06-web-chat.md) |
+| Labels, a phone list, templates | Grow from one phone to several | [7](07-many-phones.md) |
 
 **Why not just open Ollama to the Wi-Fi?** Setting `OLLAMA_HOST=0.0.0.0`
 would make it listen on the Wi-Fi, and anyone on the network (a guest, a

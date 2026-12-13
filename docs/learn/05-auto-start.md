@@ -36,8 +36,12 @@ In short, it:
 4. starts `ollama serve` in the background with `nohup ... &`, writing its
    messages to `~/ollama.log`.
 
-**Pi: `scripts/pi/ai-tunnel.service`**, copied to `/etc/systemd/system/`.
-The important lines:
+**Pi: `scripts/pi/ai-tunnel@.service`**, copied to `/etc/systemd/system/`.
+It is a *template*: one file that makes one tunnel per phone (chapter 7
+explains templates). `%i` is replaced by the phone's label, so
+`ai-tunnel@node1` runs `ai-tunnel node1`. The small script
+`scripts/pi/ai-tunnel` looks up node1's Pi port in the phone list and starts
+autossh. The important lines:
 
 ```ini
 [Unit]
@@ -47,7 +51,8 @@ After=network-online.target
 [Service]
 # Run as you, so it uses your SSH key
 User=ironpi
-ExecStart=/usr/bin/autossh -M 0 -N ... -L 127.0.0.1:11434:localhost:11434 phone
+# %i becomes the label: autossh -M 0 -N ... -L 127.0.0.1:PORT:localhost:11434 node1
+ExecStart=/usr/local/bin/ai-tunnel %i
 # If it ever stops, start it again, after 10 seconds
 Restart=always
 RestartSec=10
@@ -58,8 +63,8 @@ WantedBy=multi-user.target
 ```
 
 (This is a shortened copy: the `...` stands for the options in the table
-below. In systemd files, a comment must be on its own line, starting
-with `#`.)
+below, which live in `scripts/pi/ai-tunnel`. In systemd files, a comment
+must be on its own line, starting with `#`.)
 
 Some of the SSH options it uses:
 
@@ -77,7 +82,7 @@ Some of the SSH options it uses:
 1. **Pi:** look at the service.
 
    ```bash
-   systemctl status ai-tunnel
+   systemctl status ai-tunnel@node1
    ```
 
    **You should see** `active (running)` and the last few log lines. Press `q`.
@@ -85,7 +90,7 @@ Some of the SSH options it uses:
 2. **Pi:** read its log.
 
    ```bash
-   journalctl -u ai-tunnel -n 20
+   journalctl -u ai-tunnel@node1 -n 20
    ```
 
    **You should see** the last 20 lines it logged, with times.
@@ -97,7 +102,7 @@ Some of the SSH options it uses:
    pgrep -a autossh
    sudo pkill autossh
    sleep 15
-   systemctl status ai-tunnel
+   systemctl status ai-tunnel@node1
    ```
 
    **You should see** the service `active (running)` again, with a new
@@ -109,8 +114,8 @@ Some of the SSH options it uses:
    systemctl list-unit-files --state=enabled
    ```
 
-   **You should see** `ai-tunnel.service` in the list, next to the Pi's own
-   services such as `ssh.service`.
+   **You should see** `ai-tunnel@node1.service` (one line per phone) in the
+   list, next to the Pi's own services such as `ssh.service`.
 
 5. **Phone, in Termux:** read what the boot script did last time.
 

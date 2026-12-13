@@ -3,7 +3,7 @@
 _Snapshot: 13 December 2026, evening_
 
 ## Goal
-Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspberry Pi. Later, explore cybersecurity practice on my own devices.
+Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspberry Pi. Next, grow it into a small cluster of phone AI servers (2 more spare phones planned). Later, explore cybersecurity practice on my own devices.
 
 ## Hardware and software
 - **Raspberry Pi:** user `ironpi`, host `raspberrypi`, arm64, Debian 13-based OS. Git 2.47.3, GitHub CLI signed in.
@@ -16,7 +16,8 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 - The Pi reaches Ollama only through an SSH tunnel (`-L 11434:localhost:11434`).
 - Ollama has no password, so do **not** set `OLLAMA_HOST=0.0.0.0`.
 - Claude Code on the Pi can run commands on the phone over SSH.
-- Web chat page (`webchat/`): a small Python server on the Pi (port 8080, password login) serves a chat page on home Wi-Fi and passes chats to Ollama through the tunnel, streaming answers word by word. Setup steps: `webchat/README.md`.
+- Web chat page (`webchat/`): a small Python server on the Pi (port 8080, password login) serves a chat page on home Wi-Fi and passes chats to Ollama through the tunnel, streaming answers word by word. It has a phone menu with green/red status dots. Setup steps: `webchat/README.md`.
+- **Several phones:** each phone has a label (`node1`, `node2`, `node3`; not the model name, so two Nord 2s can't clash). The label is the `Host` name in `~/.ssh/config` on the Pi (with `HostKeyAlias`) and is saved on the phone in `~/.node-name`. The list of phones and their Pi ports is `~/.config/private-ai/phones.conf` on the Pi (`node1 11434`, `node2 11435`, ...). One tunnel per phone: `ai-tunnel@NAME`. `ai-status` on the Pi shows which phone is up or down. Guide: `docs/many-phones.md`.
 
 ## Current status
 Working end to end. A test question sent from the Pi through the tunnel was answered by `gemma3:1b` on the phone.
@@ -29,7 +30,7 @@ Working end to end. A test question sent from the Pi through the tunnel was answ
 - Project files live in a private GitHub repo: siliconstories97/private-ai-server. The live tracker is a Claude artifact; the `.xlsx` in the repo is a snapshot and must be re-downloaded to refresh.
 
 ## Learning guide
-Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels, auto-start, web chat), each chapter with a "try it yourself" exercise. `docs/learn/learning-log.md` gets a "what you learned" note for each piece of work.
+Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels, auto-start, web chat, many phones), each chapter with a "try it yourself" exercise. `docs/learn/learning-log.md` gets a "what you learned" note for each piece of work.
 
 ## Lessons learned
 - Locking the phone screen dropped the SSH session and stopped a download. Do big downloads directly in Termux with `termux-wake-lock`, Termux battery set to Unrestricted, phone on charger.
@@ -45,19 +46,25 @@ ollama serve        # leave running in one session
 ollama pull gemma3:1b
 ollama run gemma3:1b
 ```
-Pi, terminal 1 (tunnel, keep open):
+Pi, terminal 1 (tunnel, keep open; `NAME` is the phone's label, such as `node1`, once key login is set up):
 ```bash
 ssh -p 8022 -L 11434:localhost:11434 USERNAME@PHONE_IP
+ssh -N -L 11434:localhost:11434 NAME
 ```
 Pi, terminal 2:
 ```bash
 curl http://localhost:11434/api/generate -d '{"model":"gemma3:1b","prompt":"Explain SSH in two lines","stream":false}'
 ```
-If port 11434 is busy on the Pi, use 11435 as the first number in the tunnel and in `curl`.
+If port 11434 is busy on the Pi, use 11435 as the first number in the tunnel and in `curl`. Each extra phone uses its own Pi port from `phones.conf`.
+
+Pi, all phones at once (after `docs/many-phones.md`):
+```bash
+ai-status
+```
 
 ## Auto-start (written, not yet installed)
 - `scripts/phone/start-ai-server`: Termux:Boot script that starts `sshd` and `ollama serve` when the phone boots.
-- `scripts/pi/ai-tunnel.service`: systemd service on the Pi that keeps the tunnel up with `autossh` (uses the `Host phone` entry in `~/.ssh/config`).
+- `scripts/pi/ai-tunnel@.service` + `scripts/pi/ai-tunnel`: systemd template service on the Pi, one tunnel per phone (`ai-tunnel@node1`, ...), kept up with `autossh`. Uses the `Host NAME` entry in `~/.ssh/config` and the port from `phones.conf`. Replaced the single-phone `ai-tunnel.service` (migration in `docs/many-phones.md` Part A).
 - Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn-auto-start.md`. Depends on "Switch SSH to keys only" (`docs/ssh-keys-only.md`) being done first.
 
 ## Plan and ETAs
@@ -72,14 +79,17 @@ If port 11434 is busy on the Pi, use 11435 as the first number in the tunnel and
 | Switch SSH to keys only | To do | 20 Dec 2026 | |
 | Build web chat page on Pi | In progress (code written, to test on Pi) | 24 Dec 2026 | |
 | Auto-start server and tunnel | To do | 27 Dec 2026 | |
+| Support several phones (cluster) | In progress (code written, to install on Pi) | 31 Dec 2026 | |
 
 Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
 
 ## Next steps
 1. Pull a 3B model on the phone (for example `ollama pull gemma3:4b` or a 3B model; check RAM use) and compare speed, RAM and answer quality against `gemma3:1b`. Record the results in the tracker notes.
-2. Set up SSH key login from the Pi, check it works, then turn off password login on the phone. Guide and scripts are ready: follow `docs/ssh-keys-only.md` (scripts in `scripts/pi/` and `scripts/phone/`, rollback in step 7). After it is done, the tunnel command becomes `ssh -N -L 11434:localhost:11434 phone`.
+2. Set up SSH key login from the Pi, check it works, then turn off password login on the phone. Guide and scripts are ready: follow `docs/ssh-keys-only.md` (scripts in `scripts/pi/` and `scripts/phone/`, rollback in step 7). The setup script now takes a label first: `./scripts/pi/setup-ssh-key.sh node1 USERNAME PHONE_IP`. After it is done, the tunnel command becomes `ssh -N -L 11434:localhost:11434 node1`.
+3. Move the first phone to the multi-phone setup (`docs/many-phones.md` Part A), then add the two spare phones as `node2` and `node3` (Part B).
 
 ## Later ideas
+- Alert my own phone (for example with ntfy) when a node goes down, using `ai-status`'s exit code.
 - Reach the chat page away from home through a private VPN (Tailscale or WireGuard), never by opening a router port.
 - Network monitor that flags unknown devices, with the local model summarising alerts.
 - Security lab: scan my own phone with `nmap`, watch traffic with `tcpdump`.

@@ -11,8 +11,10 @@
   html, body { height:100%; margin:0; }
   body { display:flex; flex-direction:column; background:var(--bg); color:var(--fg);
          font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--card); }
-  header h1 { font-size:1rem; margin:0; flex:1; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { font-size:1rem; margin:0; flex:1; white-space:nowrap; }
+  header button { white-space:nowrap; }
+  header select { max-width:46vw; }
   select, header button { font:inherit; font-size:.85rem; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; }
   #log { flex:1; overflow-y:auto; padding:16px 14px; display:flex; flex-direction:column; gap:12px; max-width:760px; width:100%; margin:0 auto; }
   .msg { padding:10px 14px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere; max-width:88%; }
@@ -31,6 +33,7 @@
 <body>
 <header>
   <h1>Private AI</h1>
+  <select id="phone" aria-label="Phone"></select>
   <select id="model" aria-label="Model"></select>
   <button id="clear" type="button">New chat</button>
   <button id="logout" type="button">Log out</button>

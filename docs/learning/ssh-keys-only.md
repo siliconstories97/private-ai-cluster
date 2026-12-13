@@ -29,8 +29,8 @@ The task guide is `docs/ssh-keys-only.md`. This note explains the ideas behind i
 | Idea | Where it is | What to notice |
 |---|---|---|
 | Make a key pair | `scripts/pi/setup-ssh-key.sh`, step 1 | `ssh-keygen -t ed25519 -f ... -C "ironpi-to-phone"`. The `-C` comment helps you recognise the key later. |
-| Give the phone the public half | same script, step 2 | `ssh-copy-id` logs in with the password one last time and appends the `.pub` line to `authorized_keys`. |
-| A short name instead of IP and port | same script, step 3 | A `Host phone` block in `~/.ssh/config` means `ssh phone` replaces `ssh -p 8022 USERNAME@PHONE_IP`. Other tools (`scp`, `autossh`) use it too. |
+| Give the phone the public half | same script, step 3 | `ssh-copy-id` logs in with the password one last time and appends the `.pub` line to `authorized_keys`. |
+| A short name instead of IP and port | same script, step 2 | A `Host node1` block in `~/.ssh/config` means `ssh node1` replaces `ssh -p 8022 USERNAME@PHONE_IP`. Other tools (`scp`, `autossh`) use it too. Each phone gets its own label, so several phones can live side by side. |
 | Test before locking the door | same script, step 4 | `-o PasswordAuthentication=no -o BatchMode=yes` makes the test fail instead of falling back to a password. |
 | Don't lock yourself out | `scripts/phone/disable-password-login.sh` | It stops if `authorized_keys` is empty, makes a backup, and runs `sshd -t` (a "check my settings" mode) before restarting. |
 | "First value wins" | same script, step 3 | `sshd` keeps the *first* value it reads for each setting, so our lines go at the very top, above any `Include` of other files. |
@@ -46,7 +46,7 @@ Do these after the guide works. All are safe.
 1. **See your public key (Pi):** `cat ~/.ssh/id_ed25519_phone.pub`. Then on the phone (Termux): `cat ~/.ssh/authorized_keys`. They should be the same line. That is the "lock" the phone holds.
 2. **Watch the handshake (Pi):** `ssh -v phone true 2>&1 | grep -i -E "authentications that can continue|offering|accepted"`. You should see the phone offer only `publickey`, and your key being accepted.
 3. **Check what the server really uses (phone, Termux):** `sshd -T | grep -i authentication`. This prints the settings *after* all files are combined, which is the true answer.
-4. **Prove the door is shut (Pi):** `ssh -o PubkeyAuthentication=no phone`. Explain to yourself why it says `Permission denied (publickey)` without even asking for a password.
+4. **Prove the door is shut (Pi):** `ssh -o PubkeyAuthentication=no node1` (use your phone's label). Explain to yourself why it says `Permission denied (publickey)` without even asking for a password.
 5. **Fingerprints (Pi):** `ssh-keygen -lf ~/.ssh/id_ed25519_phone.pub`. A fingerprint is a short summary of a key, used to compare keys by eye.
 
 ## 4. Questions to check yourself

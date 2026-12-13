@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Runs on: the Raspberry Pi.   Usage: ai-status   (or ./scripts/pi/ai-status)
+# What it does: checks every phone in ~/.config/private-ai/phones.conf, all at
+# the same time, and prints one line per phone so you can see which one is down
+# and why:
+#
+#   PHONE      PORT   STATUS  DETAILS
+#   node1      11434  UP      0.21s, 2 models
+#   node2      11435  DOWN    phone unreachable (off, asleep or off the Wi-Fi?)
+#   node3      11436  DOWN    phone reachable, but Ollama is not answering
+#
+# Three checks per phone:
+#   tunnel  is its ai-tunnel@NAME service running on the Pi?
+#   phone   can the Pi log in to it, and does it say the right name?
+#           (setup-ssh-key.sh saved the name on the phone in ~/.node-name)
+#   ollama  does Ollama answer through the tunnel?
+# Exit code: 0 if every phone is UP, 1 if any is not (handy for alerts later).
+
+set -uo pipefail
+
+CONF="${PHONES_CONF:-$HOME/.config/private-ai/phones.conf}"
+TIMEOUT="${STATUS_TIMEOUT:-3}"
+SSH="${SSH:-ssh}"
+
+if [ ! -r "$CONF" ]; then
+  echo "Cannot read $CONF. Copy scripts/pi/phones.conf.example there first." >&2
+  exit 1
+fi
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# Check one phone and write its result line to $WORK/<number>.
+check_one() {
+  local n="$1" name="$2" port="$3" tunnel="-" label="" ssh_ok=0 time models status details
+
+  if command -v systemctl > /dev/null; then
+    tunnel="$(systemctl is-active "ai-tunnel@$name" 2> /dev/null)" || true
+    tunnel="${tunnel:--}"  # no answer from systemd: skip this check
+  fi
+
+  # Log in and read the name the phone has for itself. Empty if it has none.
+  if label="$(timeout $((TIMEOUT * 2)) "$SSH" -o BatchMode=yes -o ConnectTimeout="$TIMEOUT" \
+                "$name" 'cat ~/.node-name 2> /dev/null; true' 2> /dev/null)"; then
+    ssh_ok=1
+  fi
+  label="$(printf '%s' "$label" | head -n 1 | tr -d '[:space:]')"
+
+  # Ask Ollama for its model list through the tunnel; -w prints the time taken.
+  if time="$(curl -sf -m "$TIMEOUT" -o "$WORK/$n.json" -w '%{time_total}' \
+               "http://127.0.0.1:$port/api/tags")"; then
+    models="$(grep -o '"name"' "$WORK/$n.json" | wc -l)"
+    status=UP
+    details="$(printf '%.2fs, %s models' "$time" "$models")"
+  else
+    status=DOWN
+    if [ "$tunnel" != "-" ] && [ "$tunnel" != "active" ]; then
+      details="tunnel service is $tunnel: sudo systemctl start ai-tunnel@$name"
+    elif [ "$ssh_ok" -eq 0 ]; then
+      details="phone unreachable (off, asleep or off the Wi-Fi?)"
+    else
+      details="phone reachable, but Ollama is not answering (start: ollama serve)"
+    fi
+  fi
+
+  if [ "$ssh_ok" -eq 1 ] && [ -n "$label" ] && [ "$label" != "$name" ]; then
+    status=WRONG
+    details="the phone at this address says it is '$label'. Did two phones swap IPs?"
+  elif [ "$ssh_ok" -eq 1 ] && [ -z "$label" ]; then
+    details="$details (no ~/.node-name on the phone: run setup-ssh-key.sh again)"
+  fi
+
+  printf '%-10s %-6s %-7s %s\n' "$name" "$port" "$status" "$details" > "$WORK/$n.line"
+}
+
+n=0
+# Skip notes (#) and empty lines; read the first two words of each line.
+while read -r name port _; do
+  case "$name" in ''|\#*) continue ;; esac
+  n=$((n + 1))
+  check_one "$n" "$name" "$port" &
+done < "$CONF"
+wait
+
+printf '%-10s %-6s %-7s %s\n' PHONE PORT STATUS DETAILS
+bad=0
+for i in $(seq 1 "$n"); do
+  cat "$WORK/$i.line"
+  grep -q ' UP ' "$WORK/$i.line" || bad=1
+done
+
+if [ "$bad" -ne 0 ]; then
+  echo
+  echo "To see what a tunnel is doing:  journalctl -u ai-tunnel@NAME -n 30"
+fi
+exit "$bad"

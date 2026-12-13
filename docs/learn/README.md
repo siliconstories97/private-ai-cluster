@@ -20,6 +20,7 @@ then come back for the next one.
 | 4 | [SSH tunnels](04-ssh-tunnels.md) | Reaching a service that is locked to "this device only" |
 | 5 | [Starting things automatically](05-auto-start.md) | Termux:Boot, systemd services and autossh |
 | 6 | [The web chat page](06-web-chat.md) | Web servers, logins, cookies and streaming answers |
+| 7 | [From one phone to several](07-many-phones.md) | Labels, one list of phones, ports per phone, systemd templates, health checks |
 
 The [learning log](learning-log.md) has a short "what you learned" note for
 each piece of work done in this project.
@@ -49,3 +50,4 @@ each piece of work done in this project.
 | IP address | The device's address on your Wi-Fi, such as `192.168.1.23` |
 | API | A way for programs to talk to a program, by sending it requests |
 | JSON | A text format for data, with `{"name": "value"}` pairs |
+| Cluster / node | A team of computers working together / one computer in it |

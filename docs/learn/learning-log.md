@@ -3,6 +3,24 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: getting ready for several phones
+
+- **Concept:** to grow from one machine to many, give each one a unique
+  label (`node1`, not the model name), keep one list that every program
+  reads (`phones.conf`), give each phone its own port on the Pi, and use a
+  systemd *template* (`ai-tunnel@.service`, where `%i` becomes the label)
+  instead of copying a service file per phone. A health check (`ai-status`)
+  tells you which machine is down, and why.
+- **How we built it:** `setup-ssh-key.sh NAME USERNAME PHONE_IP` writes the
+  `Host NAME` entry (with `HostKeyAlias`), saves the label on the phone and
+  adds the phone to the list with the next free port. `ai-tunnel NAME`
+  reads the list and starts autossh. The chat page got a phone menu with
+  green and red dots. Tested on stand-ins: two fake phones (a real SSH
+  server and a fake Ollama) with real autossh tunnels.
+- **Try it yourself:** chapter [7](07-many-phones.md). Run `ai-status`,
+  stop one tunnel with `sudo systemctl stop ai-tunnel@node1`, run it again
+  and read the reason it gives. Then start the tunnel again.
+
 ## 13 Dec 2026: the learning guide itself
 
 - **Concept:** documentation is part of the project. A *how* guide (steps)
