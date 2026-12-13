@@ -17,6 +17,37 @@ first. Each note says the concept, how we built it, and one thing to try.
   the Pi. That counter is how many times systemd has restarted the tunnel.
   A healthy tunnel stays at a small number.
 
+## 13 Dec 2026: lessons from the first night on the real phone
+
+- **Concept:** error messages name the layer that failed. `Connection
+  refused` means the phone is there but nothing listens (Android had stopped
+  Termux); `No route to host` means the phone isn't on the network at all
+  (it was off). Android hides network details from apps, so `ifconfig` in
+  Termux gives odd output, and it stops apps to save battery unless they are
+  set to Unrestricted. `ollama ps` and `free -h` show that gemma3:1b uses
+  1.2 GB of RAM, runs on `100% CPU` (Ollama can't use the Mali GPU), and
+  leaves about 3.6 GB available.
+- **How we used it:** a `Host node1` entry in `~/.ssh/config` makes
+  `ssh node1` work for every SSH tool; a shell alias in `~/.bashrc` only
+  shortens what you type. The phone's IP comes from Android Settings, not
+  `ifconfig`.
+- **Try it yourself:** chapter [8](08-real-devices.md). Make each error on
+  purpose (exercise 1) and say which layer it points at before reading the
+  table.
+
+## 13 Dec 2026: one place to learn
+
+- **Concept:** one source of truth works for documents too, not only for
+  `phones.conf`. Three separate "what you learned" files had grown up beside
+  this guide, and two copies of an idea drift apart.
+- **How we did it:** folded `docs/learning/ssh-keys-only.md` into chapter 3
+  and `docs/learn-auto-start.md` into chapter 5, then deleted them and fixed
+  every link. Updated chapters 3 to 6 for labels like `node1`, the chat
+  page's real port (8080) and the autossh lesson, and added chapter 8.
+- **Try it yourself:** run `git log --stat -1 -- docs/learn` on the Pi after
+  pulling. It lists which files the last change to the guide touched, with a
+  `+` and `-` count for each.
+
 ## 13 Dec 2026: node1 was "up" with the phone switched off
 
 - **Concept:** a port is a door with room for one program. Ollama was also
@@ -51,6 +82,42 @@ first. Each note says the concept, how we built it, and one thing to try.
   stop one tunnel with `sudo systemctl stop ai-tunnel@node1`, run it again
   and read the reason it gives. Then start the tunnel again.
 
+## 13 Dec 2026: a password-protected chat page
+
+- **Concept:** a web server answers HTTP requests. After login it hands the
+  browser a *signed cookie*, so it can recognise you without asking again.
+  The password is stored only as a *hash*. Answers *stream* from Ollama to
+  the page word by word.
+- **How we built it:** `webchat/server.py` uses only Python's standard
+  library, on port 8080. `webchat/set_password.py` saves the hash outside the
+  repo. 5 wrong passwords lock logins for a minute.
+- **Try it yourself:** chapter [6](06-web-chat.md), exercise 2: use
+  `curl -i` to see the server send you to `/login` when you have no cookie.
+
+## 13 Dec 2026: auto-start for the phone and the tunnel
+
+- **Concept:** computers can start programs by themselves. Termux:Boot runs
+  scripts when the phone boots; systemd starts and restarts services on the
+  Pi; autossh brings a dropped SSH tunnel back.
+- **How we built it:** `scripts/phone/start-ai-server` starts `sshd` and
+  `ollama serve` only if they aren't running yet. A systemd service on the
+  Pi runs autossh with keepalives, so a dead link is noticed in about 90
+  seconds.
+- **Try it yourself:** chapter [5](05-auto-start.md), exercise 3: kill
+  autossh on purpose and watch systemd bring it back.
+
+## 13 Dec 2026: SSH with keys only
+
+- **Concept:** a key pair proves who you are without a password. The phone
+  keeps the public half (a lock); the private half (the key) never leaves
+  the Pi. Then the password door can be shut.
+- **How we built it:** `scripts/pi/setup-ssh-key.sh` makes the key, copies
+  the public half with `ssh-copy-id` and writes a `Host` entry.
+  `scripts/phone/disable-password-login.sh` turns passwords off safely, with
+  a backup, a settings check (`sshd -t`) and an undo script.
+- **Try it yourself:** chapter [3](03-ssh-and-keys.md), exercise 7: watch
+  the handshake with `ssh -v`.
+
 ## 13 Dec 2026: the learning guide itself
 
 - **Concept:** documentation is part of the project. A *how* guide (steps)
@@ -73,6 +140,3 @@ first. Each note says the concept, how we built it, and one thing to try.
   API. About 7 tokens per second with `gemma3:1b`.
 - **Try it yourself:** chapters [2](02-local-llms-ollama.md) and
   [4](04-ssh-tunnels.md).
-
-<!-- Next notes: SSH keys only, auto-start, web chat page. Add each when its
-     work is merged. -->

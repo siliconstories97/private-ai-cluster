@@ -19,7 +19,7 @@ Read `context.md` first. It holds the goal, setup, current status, decisions and
 ## Learning
 - I am learning, so for every piece of work: first explain the concepts in plain words, then how we implemented them.
 - Add a short "what you learned" note to `docs/learn/learning-log.md` for each piece of work, with a hands-on "try it yourself" exercise where possible.
-- The concept guide is in `docs/learn/`. Update its chapters when the setup changes.
+- The concept guide is in `docs/learn/`. Update its chapters when the setup changes. Put concept notes there, not in separate "learn" files elsewhere, so there is one place to learn.
 
 ## Tracker
 - `private_ai_server_tracker.xlsx` in this folder is the task tracker (sheet "Plan").

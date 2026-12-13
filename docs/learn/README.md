@@ -21,9 +21,20 @@ then come back for the next one.
 | 5 | [Starting things automatically](05-auto-start.md) | Termux:Boot, systemd services and autossh |
 | 6 | [The web chat page](06-web-chat.md) | Web servers, logins, cookies and streaming answers |
 | 7 | [From one phone to several](07-many-phones.md) | Labels, one list of phones, ports per phone, systemd templates, health checks |
+| 8 | [Living with real devices](08-real-devices.md) | Reading errors, finding the phone's IP, Android stopping Termux, RAM and CPU, why no GPU |
 
 The [learning log](learning-log.md) has a short "what you learned" note for
 each piece of work done in this project.
+
+**Going deeper on the chat page:** [webchat/LEARN.md](../../webchat/LEARN.md)
+walks through the chat page's code idea by idea. It lives next to the code it
+explains.
+
+**Where the step-by-step guides are:** the *how* guides sit one folder up, in
+`docs/`: [ssh-keys-only.md](../ssh-keys-only.md),
+[auto-start.md](../auto-start.md) and [many-phones.md](../many-phones.md),
+plus [webchat/README.md](../../webchat/README.md) for the chat page. This
+folder is the only place for the *why*.
 
 ## How to learn while Claude does the work
 

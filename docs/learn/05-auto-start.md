@@ -23,6 +23,27 @@ A program that runs in the background with nobody watching is often called a
 **Why keys came first:** a service has no keyboard. If SSH asked for a
 password, it would wait forever. Key login (chapter 3) makes it possible.
 
+**Processes and the background.** A *process* is a running program. When you
+type `ollama serve`, it keeps the terminal busy until you press Ctrl+C.
+Putting `&` at the end runs it in the *background*, so the terminal is free
+again. `nohup` ("no hang-up") keeps it running after the terminal that
+started it closes.
+
+**Safe to run twice.** A good start-up script checks whether something is
+already running before starting it. Then running the script twice doesn't
+start two copies that fight over the same port. The fancy word for this is
+*idempotent*.
+
+**Two layers of safety on the Pi.** When the connection breaks, autossh
+starts ssh again. When autossh itself stops (for example after a clean
+disconnect), systemd's `Restart=always` starts autossh again.
+
+**Android plays by its own rules.** Android stops apps it thinks are
+wasting battery, and Termux is no exception. Three settings keep it alive:
+Termux and Termux:Boot set to **Unrestricted** in Android Settings > Apps >
+(app) > Battery, `termux-wake-lock`, and the phone on its charger. After a
+reboot, Android runs nothing until the phone is unlocked once.
+
 ## How this project uses it
 
 The step-by-step guide is `docs/auto-start.md`. The two files:
@@ -35,6 +56,15 @@ In short, it:
 3. starts `sshd` if it is not already running (`pgrep` checks);
 4. starts `ollama serve` in the background with `nohup ... &`, writing its
    messages to `~/ollama.log`.
+
+The Ollama line, piece by piece:
+
+```sh
+nohup ollama serve >> "$HOME/ollama.log" 2>&1 &
+```
+
+`>>` adds the program's messages to the end of a log file, `2>&1` sends
+error messages to the same file, and `&` puts it in the background.
 
 **Pi: `scripts/pi/ai-tunnel@.service`**, copied to `/etc/systemd/system/`.
 It is a *template*: one file that makes one tunnel per phone (chapter 7
@@ -75,9 +105,17 @@ Some of the SSH options it uses:
 | `ServerAliveCountMax=3` | After 3 missed replies, treat the link as dead and reconnect |
 | `ExitOnForwardFailure=yes` | Give up if port 11434 can't be opened, instead of running uselessly |
 
+**A real lesson from this project.** The tunnel once restarted more than 800
+times. The log said `exec: autossh: not found` and `status=127`: exit code
+127 means "command not found". autossh had never been installed on the Pi.
+`Restart=always` kept trying forever, because systemd can't know a retry is
+hopeless. The log (`journalctl`) showed the reason in one line. Now
+`ai-tunnel` checks for autossh first and tells you to run
+`sudo apt install -y autossh`.
+
 ## Try it yourself
 
-**Goal:** learn the four systemd commands you will use forever.
+**Goal:** learn the systemd commands you will use forever.
 
 1. **Pi:** look at the service.
 
@@ -117,7 +155,39 @@ Some of the SSH options it uses:
    **You should see** `ai-tunnel@node1.service` (one line per phone) in the
    list, next to the Pi's own services such as `ssh.service`.
 
-5. **Phone, in Termux:** read what the boot script did last time.
+5. **Pi:** count how many times systemd has restarted the tunnel.
+
+   ```bash
+   systemctl show -p NRestarts ai-tunnel@node1
+   ```
+
+   **You should see** `NRestarts=` and a small number. A number that keeps
+   climbing means the tunnel keeps failing: read `journalctl` to see why.
+
+6. **Pi:** watch the tunnel reconnect live. In Termux on the phone, run
+   `pkill sshd; sshd` to restart the phone's SSH server. On the Pi:
+
+   ```bash
+   journalctl -u ai-tunnel@node1 -f
+   ```
+
+   **You should see** the tunnel drop and come back. Press Ctrl+C to stop
+   watching.
+
+7. **Phone, in Termux:** see background processes and "safe to run twice".
+
+   ```bash
+   sleep 300 &
+   pgrep -a sleep
+   pkill sleep
+   ```
+
+   **You should see** a process number and `sleep 300`, and after `pkill`,
+   `pgrep -a sleep` prints nothing. Then run the boot script twice by hand
+   (`~/.termux/boot/start-ai-server`, twice, once auto-start is set up) and
+   look at its log: the second run starts nothing new.
+
+8. **Phone, in Termux:** read what the boot script did last time.
 
    ```bash
    cat ~/ai-server-boot.log

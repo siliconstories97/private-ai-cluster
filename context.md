@@ -30,7 +30,7 @@ Working end to end. A test question sent from the Pi through the tunnel was answ
 - Project files live in a private GitHub repo: siliconstories97/private-ai-server. The live tracker is a Claude artifact; the `.xlsx` in the repo is a snapshot and must be re-downloaded to refresh.
 
 ## Learning guide
-Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels, auto-start, web chat, many phones), each chapter with a "try it yourself" exercise. `docs/learn/learning-log.md` gets a "what you learned" note for each piece of work.
+Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels, auto-start, web chat, many phones, real devices), the only place for concept notes, each chapter with a "try it yourself" exercise. `docs/learn/learning-log.md` gets a "what you learned" note for each piece of work.
 
 ## Lessons learned
 - Locking the phone screen dropped the SSH session and stopped a download. Do big downloads directly in Termux with `termux-wake-lock`, Termux battery set to Unrestricted, phone on charger.
@@ -66,7 +66,7 @@ ai-status
 ## Auto-start (written, not yet installed)
 - `scripts/phone/start-ai-server`: Termux:Boot script that starts `sshd` and `ollama serve` when the phone boots.
 - `scripts/pi/ai-tunnel@.service` + `scripts/pi/ai-tunnel`: systemd template service on the Pi, one tunnel per phone (`ai-tunnel@node1`, ...), kept up with `autossh`. Uses the `Host NAME` entry in `~/.ssh/config` and the port from `phones.conf`. Replaced the single-phone `ai-tunnel.service` (migration in `docs/many-phones.md` Part A).
-- Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn-auto-start.md`. Needed "Switch SSH to keys only" (`docs/ssh-keys-only.md`), which is done.
+- Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn/05-auto-start.md`. Needed "Switch SSH to keys only" (`docs/ssh-keys-only.md`), which is done.
 
 ## Plan and ETAs
 | Task | Status | ETA | Done on |
