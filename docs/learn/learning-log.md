@@ -3,6 +3,24 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: the reboot test that didn't start anything
+
+- **Concept:** on Android, an app can only run at boot if Android lets it.
+  Termux:Boot needs to come from the same store as Termux (F-Droid), and it
+  must be *opened once* by hand before Android allows it to start at boot.
+  Phone makers like OnePlus add their own battery savers, such as
+  auto-launch limits, that can quietly block it. Running a script *by hand*
+  only proves the script works. It doesn't prove the thing that starts it
+  works.
+- **What happened:** the Pi side was fine (`ai-tunnel@node1` kept trying
+  to connect). After a phone restart and unlock, nothing started on the
+  phone, so `sshd` and `ollama serve` had to be run by hand. The script
+  had worked when run manually, so the missing piece is Termux:Boot itself.
+- **Try it yourself:** after the next reboot, run
+  `tail ~/ai-server-boot.log` in Termux. A new "boot script started" line
+  with the reboot's time means Termux:Boot ran it. No new line means it
+  never ran, so look at the app and the battery settings, not the script.
+
 ## 13 Dec 2026: Guru remembers
 
 - **Concept:** a model forgets everything between requests. "Memory" is

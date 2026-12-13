@@ -1,6 +1,6 @@
 # Project context: Private AI Server
 
-_Snapshot: 13 December 2026, evening_
+_Snapshot: 13 December 2026, late night (IST)_
 
 ## Goal
 Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspberry Pi. Next, grow it into a small cluster of phone AI servers (2 more spare phones planned). Later, explore cybersecurity practice on my own devices.
@@ -9,7 +9,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 - **Raspberry Pi:** user `ironpi`, host `raspberrypi`, arm64, Debian 13-based OS. Git 2.47.3, GitHub CLI signed in.
 - **Claude Desktop on the Pi:** version 19.9903.1, installed and confirmed working (Linux beta).
 - **Phone:** spare OnePlus Nord 2, 8 GB RAM, factory reset, not rooted, stock Android kept.
-- **Phone software:** Termux (from F-Droid), OpenSSH 10.6p2 (port 8022), Ollama 0.40.22 from the Termux repository, model `gemma3:1b`.
+- **Phone software:** Termux (from F-Droid), OpenSSH 10.6p2 (port 8022), Ollama 0.40.22 from the Termux repository, models `gemma3:1b` and `gemma3:4b` (pulled, not yet compared).
 
 ## Architecture
 - Termux on the phone runs OpenSSH (port 8022) and Ollama (port 11434).
@@ -22,7 +22,9 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 ## Current status
 Working end to end. A test question sent from the Pi through the tunnel was answered by `gemma3:1b` on the phone.
 - Test result: about 8.8 s total, 3.3 s of it loading the model, about 7 tokens per second.
-- 7 of 10 tasks done (see table). SSH to the phone (`node1`) now accepts keys only; password login is refused. The web chat page works on the real Pi and phone. Next task: compare 1B and 3B models.
+- 7 of 10 tasks done (see table). SSH to the phone (`node1`) now accepts keys only; password login is refused. The web chat page (now called Guru, with saved chats and a Memory list) works on the real Pi and phone.
+- `node1` is moved to the multi-phone setup and `ai-status` shows it UP. The Pi's own Ollama is removed.
+- Auto-start is half working: the Pi tunnel service works, but after a phone reboot the boot script did not run, so `sshd` and `ollama serve` had to be started by hand.
 
 ## Decisions made
 - **Keep stock Android + Termux** for now. Wiping the phone (LineageOS, postmarketOS) was discussed and postponed: no beginner-friendly build for this phone, and a flashing mistake can brick it.
@@ -63,9 +65,11 @@ Pi, all phones at once (after `docs/many-phones.md`):
 ai-status
 ```
 
-## Auto-start (written, not yet installed)
+## Auto-start (in progress)
 - `scripts/phone/start-ai-server`: Termux:Boot script that starts `sshd` and `ollama serve` when the phone boots.
 - `scripts/pi/ai-tunnel@.service` + `scripts/pi/ai-tunnel`: systemd template service on the Pi, one tunnel per phone (`ai-tunnel@node1`, ...), kept up with `autossh`. Uses the `Host NAME` entry in `~/.ssh/config` and the port from `phones.conf`. Replaced the single-phone `ai-tunnel.service` (migration in `docs/many-phones.md` Part A).
+- Installed: autossh on the Pi, `ai-tunnel@node1` enabled; boot script in `~/.termux/boot/` on node1, and running it by hand works.
+- Reboot test failed on 13 Dec: after restarting and unlocking the phone, the boot script did not run. Likely causes: Termux:Boot not installed from F-Droid or never opened once, or OnePlus auto-launch / battery limits stopping it. Check `~/ai-server-boot.log` after a reboot: no new "boot script started" line means Termux:Boot never ran it.
 - Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn/05-auto-start.md`. Needed "Switch SSH to keys only" (`docs/ssh-keys-only.md`), which is done.
 
 ## Plan and ETAs
@@ -76,17 +80,18 @@ ai-status
 | Connect to phone from Pi over SSH | Done | 14 Dec 2026 | 13 Dec 2026 |
 | Install Ollama and run gemma3:1b | Done | 15 Dec 2026 | 13 Dec 2026 |
 | Test API through SSH tunnel | Done | 16 Dec 2026 | 13 Dec 2026 |
-| Compare 1B and 3B models | To do | 19 Dec 2026 | |
+| Compare 1B and 3B models | In progress (gemma3:4b pulled) | 19 Dec 2026 | |
 | Switch SSH to keys only | Done | 20 Dec 2026 | 13 Dec 2026 |
 | Build web chat page on Pi | Done | 24 Dec 2026 | 13 Dec 2026 |
-| Auto-start server and tunnel | To do | 27 Dec 2026 | |
-| Support several phones (cluster) | In progress (code written, to install on Pi) | 31 Dec 2026 | |
+| Auto-start server and tunnel | In progress (Pi side works; phone boot script did not run at reboot) | 27 Dec 2026 | |
+| Support several phones (cluster) | In progress (node1 migrated and UP; node2, node3 to add) | 31 Dec 2026 | |
 
 Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
 
 ## Next steps
-1. Pull a 3B model on the phone (for example `ollama pull gemma3:4b` or a 3B model; check RAM use) and compare speed, RAM and answer quality against `gemma3:1b`. Record the results in the tracker notes.
-2. Move the first phone to the multi-phone setup (`docs/many-phones.md` Part A), then add the two spare phones as `node2` and `node3` (Part B).
+1. Fix the phone auto-start: check Termux:Boot is installed from F-Droid and opened once, allow auto-launch and set Termux and Termux:Boot battery to Unrestricted in OnePlus settings, then repeat the reboot test (`docs/auto-start.md` Part 4).
+2. Compare `gemma3:4b` with `gemma3:1b` on node1 (speed, RAM, answer quality) and record the results in the tracker notes.
+3. Add the two spare phones as `node2` and `node3` (`docs/many-phones.md` Part B).
 
 ## Future ideas (not started)
 Also in the tracker, sheet "Future ideas". No work on these yet.
@@ -95,7 +100,7 @@ Also in the tracker, sheet "Future ideas". No work on these yet.
 - **GPU acceleration research:** llama.cpp with Vulkan on the phone's Mali GPU (Dimensity 1200).
 - **Down-alerts** to my own phone via ntfy when a node goes down, using `ai-status`'s exit code.
 - **The Pi rejoins as its own node**, running its own Ollama on a separate port (not 11434), listed in `phones.conf`.
-- **Saved conversations** in a sidebar, like threads, with chat history stored on the Pi. *Built on the test branch* (with a Memory list), waiting for review.
+- **Saved conversations** in a sidebar, like threads, with chat history stored on the Pi. *Done*: merged in Guru (PR 10), with a Memory list.
 - **Parallel conversations across phones:** each chat runs on whichever phone is free, so 3 phones answer 3 chats at once. Builds on `phones.conf` and the status checks. Medium.
 - **A coordinator** that splits a big ask into smaller tasks, sends them to the phones and combines the answers. Hard, but a good learning project.
 - **Tool-using agents:** the model runs actions (search files, run commands), for example `llama3.2:3b` with tool calling.
