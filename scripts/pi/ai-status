@@ -67,7 +67,9 @@ check_one() {
     details="$(printf '%.2fs, %s models' "$time" "$models")"
   else
     status=DOWN
-    if [ "$tunnel" != "-" ] && [ "$tunnel" != "active" ]; then
+    if ! command -v autossh > /dev/null; then
+      details="autossh is not installed, so no tunnel can start: sudo apt install -y autossh"
+    elif [ "$tunnel" != "-" ] && [ "$tunnel" != "active" ]; then
       details="tunnel service is $tunnel: sudo systemctl start ai-tunnel@$name"
     elif [ "$ssh_ok" -eq 0 ]; then
       details="phone unreachable (off, asleep or off the Wi-Fi?)"

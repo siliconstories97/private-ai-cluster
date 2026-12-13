@@ -3,6 +3,20 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: a tunnel that restarted 800 times
+
+- **Concept:** `Restart=always` makes systemd start a service again whenever
+  it stops, even when it can never work. The log showed
+  `exec: autossh: not found` again and again: a missing program, not a
+  network problem. The log (`journalctl`) is the first place to look.
+- **How we fixed it:** installed autossh (`sudo apt install -y autossh`).
+  `ai-tunnel` now checks for autossh first and prints that command,
+  `ai-status` names it as the reason, and `docs/many-phones.md` Part A
+  installs it.
+- **Try it yourself:** run `systemctl show -p NRestarts ai-tunnel@node1` on
+  the Pi. That counter is how many times systemd has restarted the tunnel.
+  A healthy tunnel stays at a small number.
+
 ## 13 Dec 2026: node1 was "up" with the phone switched off
 
 - **Concept:** a port is a door with room for one program. Ollama was also
