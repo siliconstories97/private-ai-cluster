@@ -51,6 +51,11 @@ curl http://localhost:11434/api/generate -d '{"model":"gemma3:1b","prompt":"Expl
 ```
 If port 11434 is busy on the Pi, use 11435 as the first number in the tunnel and in `curl`.
 
+## Auto-start (written, not yet installed)
+- `scripts/phone/start-ai-server`: Termux:Boot script that starts `sshd` and `ollama serve` when the phone boots.
+- `scripts/pi/ai-tunnel.service`: systemd service on the Pi that keeps the tunnel up with `autossh` (uses the `Host phone` entry in `~/.ssh/config`).
+- Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn-auto-start.md`. Depends on "Switch SSH to keys only" (`docs/ssh-keys-only.md`) being done first.
+
 ## Plan and ETAs
 | Task | Status | ETA | Done on |
 |---|---|---|---|
