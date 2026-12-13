@@ -82,3 +82,9 @@ compare this 1B model with a bigger one.
    ```
 
    **You should see** `gemma3:1b` with its size and how long it stays loaded.
+   Chapter [8](08-real-devices.md) explains every column, and how much
+   room is left for a bigger model.
+
+**Why only the CPU?** The phone's Mali GPU isn't supported by Ollama in
+Termux, so `ollama ps` says `100% CPU`. Chapter [8](08-real-devices.md)
+explains why, and why a GPU would help less than you'd think.

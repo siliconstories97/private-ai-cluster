@@ -6,7 +6,7 @@
 
 **How a key works, in one line:** the Pi keeps a *private* key (never share it), the phone keeps the matching *public* key in `~/.ssh/authorized_keys`, and the phone lets in only whoever holds the private half.
 
-**Learning notes:** the ideas behind this guide, and exercises, are in `docs/learning/ssh-keys-only.md`.
+**Learning notes:** the ideas behind this guide, and exercises, are in [docs/learn/03-ssh-and-keys.md](learn/03-ssh-and-keys.md).
 
 **Time:** about 15 minutes. **Undo:** step 7, done on the phone itself, so you can't get locked out for good.
 

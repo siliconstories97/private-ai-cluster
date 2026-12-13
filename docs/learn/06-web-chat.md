@@ -82,9 +82,10 @@ What it does, using the ideas above:
    curl -i http://localhost:8080/
    ```
 
-   Use the port from `webchat/README.md` if it is different. **You should
-   see** that without a cookie you are not let in: a `302` to the login page,
-   or a `401`.
+   The chat page uses port 8080 (or the `CHAT_PORT` you set). **You should
+   see** `HTTP/1.0 303 See Other` and `Location: /login`: without a cookie
+   you are sent to the login page. Try `curl -i http://localhost:8080/api/phones`
+   too: the API answers `401` and `Please log in`.
 
 3. **Pi:** see that a hash is one-way. Two nearly equal texts give totally
    different results.
