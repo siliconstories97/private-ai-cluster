@@ -1,0 +1,24 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Termux:Boot script: starts the SSH server and Ollama when the phone boots.
+# Install: copy to ~/.termux/boot/start-ai-server and run chmod +x on it.
+# See docs/auto-start.md for the full steps.
+
+LOG="$HOME/ai-server-boot.log"
+echo "$(date) boot script started" >> "$LOG"
+
+# Keep the CPU awake so Android does not pause Termux while the server runs.
+termux-wake-lock
+
+# Start the SSH server (port 8022) if it is not already running.
+if ! pgrep -x sshd > /dev/null; then
+  sshd
+  echo "$(date) sshd started" >> "$LOG"
+fi
+
+# Start Ollama in the background if it is not already running.
+# It listens on localhost only (we never set OLLAMA_HOST=0.0.0.0),
+# so it can only be reached through the SSH tunnel.
+if ! pgrep -f "ollama serve" > /dev/null; then
+  nohup ollama serve >> "$HOME/ollama.log" 2>&1 &
+  echo "$(date) ollama serve started" >> "$LOG"
+fi

@@ -1,0 +1,27 @@
+# systemd service for the Raspberry Pi: keeps the SSH tunnel to the phone open.
+# Pi port 11434 -> phone port 11434 (Ollama), reconnecting when it drops.
+# Install: see docs/auto-start.md. Needs key login to the phone (no password),
+# and the "Host phone" entry in /home/ironpi/.ssh/config
+# (set up by docs/ssh-keys-only.md).
+
+[Unit]
+Description=SSH tunnel to Ollama on the phone
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=ironpi
+# Retry even if the very first connection fails (phone still booting).
+Environment=AUTOSSH_GATETIME=0
+ExecStart=/usr/bin/autossh -M 0 -N \
+  -o BatchMode=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:11434:localhost:11434 \
+  phone
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
