@@ -88,6 +88,7 @@ three commands.
 ```bash
 sudo systemctl disable --now ai-tunnel
 sudo rm /etc/systemd/system/ai-tunnel.service
+sudo apt install -y autossh
 sudo install -m 755 scripts/pi/ai-tunnel scripts/pi/ai-status /usr/local/bin/
 sudo cp scripts/pi/ai-tunnel@.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -95,7 +96,8 @@ sudo systemctl enable --now ai-tunnel@NAME
 ```
 
 The old service is stopped first, because only one program can hold port
-11434. `install -m 755` copies the two scripts and makes them runnable.
+11434. `autossh` is the helper that keeps each tunnel open and reconnects it
+(if it is already installed, apt just says so). `install -m 755` copies the two scripts and makes them runnable.
 
 **You should see:** a `Removed ...` line from the first command and a
 `Created symlink ...` line from the last. No errors.
@@ -154,6 +156,8 @@ Repeat for each new phone.
 ## Which phone is down?
 
 - **Pi:** `ai-status`. Each line says `UP`, or `DOWN` with the reason:
+  - `autossh is not installed`: run `sudo apt install -y autossh`. The
+    tunnels start by themselves within 10 seconds.
   - `tunnel service is inactive`: start it with
     `sudo systemctl start ai-tunnel@NAME`.
   - `phone unreachable`: the phone is off, asleep, or off the Wi-Fi.

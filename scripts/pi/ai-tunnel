@@ -13,6 +13,11 @@ NAME="${1:-}"
 CONF="${PHONES_CONF:-$HOME/.config/private-ai/phones.conf}"
 AUTOSSH="${AUTOSSH:-autossh}"
 
+if ! command -v "$AUTOSSH" > /dev/null; then
+  echo "autossh is not installed on the Pi, so the tunnel cannot start." >&2
+  echo "Install it once with:  sudo apt install -y autossh" >&2
+  exit 1
+fi
 if ! [[ "$NAME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]]; then
   echo "Usage: $0 PHONE_NAME   (letters, digits and - only, e.g. node1)" >&2
   exit 2
