@@ -16,6 +16,11 @@ Read `context.md` first. It holds the goal, setup, current status, decisions and
 - Ask before committing and pushing. Show me `git status` first.
 - Phone commands must be run in Termux or in an SSH session to it. Locking the phone screen can drop the connection, so long downloads are best run directly in Termux with `termux-wake-lock`.
 
+## Learning
+- I am learning, so for every piece of work: first explain the concepts in plain words, then how we implemented them.
+- Add a short "what you learned" note to `docs/learn/learning-log.md` for each piece of work, with a hands-on "try it yourself" exercise where possible.
+- The concept guide is in `docs/learn/`. Update its chapters when the setup changes.
+
 ## Tracker
 - `private_ai_server_tracker.xlsx` in this folder is the task tracker (sheet "Plan").
 - When a task is finished, set Status to Done and fill "Done on", then tell me what changed.

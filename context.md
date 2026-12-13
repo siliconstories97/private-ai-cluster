@@ -27,6 +27,9 @@ Working end to end. A test question sent from the Pi through the tunnel was answ
 - Security practice for now: NetHunter Rootless through Termux, or tools on the Pi. Wi-Fi monitor mode does not work on the rootless route; a USB Wi-Fi adapter on the Pi is the better way later.
 - Project files live in a private GitHub repo: siliconstories97/private-ai-server. The live tracker is a Claude artifact; the `.xlsx` in the repo is a snapshot and must be re-downloaded to refresh.
 
+## Learning guide
+Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels, auto-start, web chat), each chapter with a "try it yourself" exercise. `docs/learn/learning-log.md` gets a "what you learned" note for each piece of work.
+
 ## Lessons learned
 - Locking the phone screen dropped the SSH session and stopped a download. Do big downloads directly in Termux with `termux-wake-lock`, Termux battery set to Unrestricted, phone on charger.
 - The default Termux mirror was very slow (about 2.7 kB/s); `termux-change-repo` switches mirror.
