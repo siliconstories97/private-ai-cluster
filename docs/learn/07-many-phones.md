@@ -29,6 +29,12 @@ program can stand behind each door. Every phone's Ollama listens on 11434
 *on the phone*, but on the Pi each tunnel needs its own entrance. So node1
 comes in at 11434, node2 at 11435, and so on.
 
+A real lesson from this project: the Pi had its own copy of Ollama, also
+listening on 11434. The tunnel could not open its entrance, and the Pi's
+Ollama answered every question instead, so node1 looked "up" even with the
+phone switched off. That is why the tunnel and `ai-status` now check *who*
+is behind the door (`ss -ltnp` shows it), not only that someone answers.
+
 **4. A template service.** Instead of copying the tunnel service file once
 per phone, systemd lets you write a **template**: a unit file with `@` in its
 name, such as `ai-tunnel@.service`. You start copies of it by putting a word
@@ -102,6 +108,15 @@ second phone needed.
    **You should see** node1 `DOWN` with `tunnel service is inactive`. After
    the start command, wait a few seconds and run `ai-status` again: `UP`.
 
-5. **Predict, then check:** what does `ai-status` say if you stop
+5. **Pi:** see who stands behind each door.
+
+   ```bash
+   sudo ss -ltnp | grep -E '1143[4-9]'
+   ```
+
+   **You should see** one line per phone, each ending in `users:(("ssh",...`.
+   Any other name there is a program that would answer instead of a phone.
+
+6. **Predict, then check:** what does `ai-status` say if you stop
    `ollama serve` on the phone, but leave the tunnel running? Try it, then
    start Ollama again (in Termux on the phone: `ollama serve`).

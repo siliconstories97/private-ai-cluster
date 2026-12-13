@@ -41,6 +41,22 @@ if ! [[ "$PORT" =~ ^[0-9]+$ ]] || [ "$PORT" -lt 1024 ] || [ "$PORT" -gt 65535 ];
   exit 1
 fi
 
+# Is another program already listening on this port on the Pi? (A common one:
+# Ollama installed on the Pi itself, which also uses 11434.) Then the tunnel
+# could not open its entrance, and that program would answer instead of the
+# phone. Stop here with a clear message rather than run a broken tunnel.
+if command -v ss > /dev/null; then
+  LINE="$(ss -Hltnp "sport = :$PORT" 2> /dev/null | head -n 1)"
+  if [ -n "$LINE" ]; then
+    OWNER="$(printf '%s' "$LINE" | grep -o 'users:(("[^"]*' | cut -d'"' -f2 || true)"
+    echo "Port $PORT on the Pi is already used by '${OWNER:-a program of another user}'," >&2
+    echo "so the tunnel to $NAME cannot open there. Find it: sudo ss -ltnp | grep $PORT" >&2
+    echo "If it is Ollama on the Pi: sudo systemctl disable --now ollama" >&2
+    echo "Or give $NAME a free port in $CONF." >&2
+    exit 1
+  fi
+fi
+
 echo "Tunnel for $NAME: Pi 127.0.0.1:$PORT -> $NAME localhost:11434"
 # Retry even if the very first connection fails (phone still booting).
 export AUTOSSH_GATETIME=0

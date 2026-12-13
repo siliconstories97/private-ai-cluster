@@ -120,6 +120,12 @@ if [ -n "$LOCAL_PORT" ]; then
 else
   # Next free port: one above the highest used so far, or 11434 for the first phone.
   LOCAL_PORT="$(awk -v first="$FIRST_PORT" '!/^[[:space:]]*(#|$)/ && $2 + 0 >= max { max = $2 + 1 } END { print (max ? max : first) }' "$PHONES")"
+  # Skip ports another program on the Pi already uses (for example an Ollama
+  # installed on the Pi itself, on 11434).
+  while command -v ss > /dev/null && [ -n "$(ss -Hltn "sport = :$LOCAL_PORT" 2> /dev/null)" ]; do
+    echo "      Port $LOCAL_PORT is already used on the Pi, trying the next one."
+    LOCAL_PORT=$((LOCAL_PORT + 1))
+  done
   echo "[5/5] Adding '$NAME' to $PHONES with Pi port $LOCAL_PORT"
   printf '%-8s %s\n' "$NAME" "$LOCAL_PORT" >> "$PHONES"
 fi

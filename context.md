@@ -36,6 +36,7 @@ Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels,
 - Locking the phone screen dropped the SSH session and stopped a download. Do big downloads directly in Termux with `termux-wake-lock`, Termux battery set to Unrestricted, phone on charger.
 - The default Termux mirror was very slow (about 2.7 kB/s); `termux-change-repo` switches mirror.
 - Run `sshd` on the phone again after a restart of Termux, before connecting from the Pi.
+- Ollama was also installed on the Pi and held port 11434, so the Pi answered instead of node1 even with the phone off. Keep the Pi's own Ollama disabled (`sudo systemctl disable --now ollama`) unless it gets its own port as a separate node. `ai-tunnel` and `ai-status` now check that the port is held by `ssh`.
 
 ## Commands that work
 Phone (Termux):

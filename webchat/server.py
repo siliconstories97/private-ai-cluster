@@ -17,6 +17,7 @@ import hmac
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -105,8 +106,45 @@ def load_phones(conf=PHONES_CONF, override=OLLAMA_URL):
     return phones
 
 
+def port_owner(port):
+    """Name of the program listening on this Pi port, "" if none, None if unknown.
+
+    Uses `ss`, which lists listening ports. The tunnel's port should belong
+    to "ssh". Anything else (such as an Ollama installed on the Pi itself)
+    would answer instead of the phone.
+    """
+    try:
+        out = subprocess.run(
+            ["ss", "-Hltnp", f"sport = :{port}"],
+            capture_output=True, text=True, timeout=2,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not out.strip():
+        return ""
+    found = re.search(r'users:\(\("([^"]+)"', out)
+    return found.group(1) if found else "another user's program"
+
+
+def not_tunnel(url):
+    """An error message if this Pi port is held by something other than the
+    SSH tunnel (so the phone would not be the one answering), else None."""
+    port = urlsplit(url).port
+    if not url.startswith("http://127.0.0.1:") or port is None:
+        return None  # a custom OLLAMA_URL: nothing to check
+    owner = port_owner(port)
+    if owner in (None, "ssh", ""):
+        return None  # unknown, the tunnel, or closed (then Ollama is unreachable anyway)
+    return (
+        f"Port {port} on the Pi is used by '{owner}', not by the phone's tunnel. "
+        "Is Ollama installed on the Pi? (sudo systemctl disable --now ollama)"
+    )
+
+
 def phone_up(url, timeout=2):
-    """True if Ollama answers on this address (through the phone's tunnel)."""
+    """True if the phone's Ollama answers through its own SSH tunnel."""
+    if not_tunnel(url):
+        return False
     try:
         with urllib.request.urlopen(url + "/api/tags", timeout=timeout) as r:
             return r.status == 200
@@ -285,6 +323,8 @@ class Handler(BaseHTTPRequestHandler):
         url = phone_url(phone)
         if not url:
             return self.send_json(400, {"error": f"Unknown phone: {phone[:40]}"})
+        if problem := not_tunnel(url):
+            return self.send_json(502, {"error": problem})
         try:
             with urllib.request.urlopen(url + "/api/tags", timeout=10) as r:
                 tags = json.loads(r.read())
@@ -306,6 +346,8 @@ class Handler(BaseHTTPRequestHandler):
         url = phone_url(phone)
         if not url:
             return self.send_json(400, {"error": f"Unknown phone: {phone[:40]}"})
+        if problem := not_tunnel(url):
+            return self.send_json(502, {"error": problem})
         model = str(data.get("model") or DEFAULT_MODEL)
         body = json.dumps({"model": model, "messages": messages, "stream": True}).encode()
         req = urllib.request.Request(
