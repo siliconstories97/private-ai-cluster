@@ -3,6 +3,27 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: a modern chat page that feels faster
+
+- **Concept:** *perceived speed*. The phone still writes about 7 words a
+  second, but waiting feels shorter when the page shows at once that it is
+  working (a "Thinking" animation and timer), then shows the answer. Models
+  format answers in *Markdown*, which the page turns into lists, bold text
+  and code boxes. *CSS variables* let one stylesheet switch between light
+  and dark by swapping a few colour values.
+- **How we built it:** `app.js` shows the thinking indicator until the
+  answer is ready, counting words as they arrive, then fades the whole
+  answer in (or shows it word by word, in Settings). `markdown.js` formats
+  answers by building page elements one at a time, never with raw HTML, so
+  `<script>` in an answer stays harmless text. `style.css` holds the new
+  look; `theme.js` remembers light or dark in your browser
+  (`localStorage`). The server only got three more allowed file names.
+  No new programs to install.
+- **Try it yourself:** ask "Write a bash one-liner to show free disk space",
+  then press **Copy** on the code box and paste it into a Pi terminal. Then
+  do exercise 5 in chapter [6](06-web-chat.md): compare "All at once" with
+  "Word by word".
+
 ## 13 Dec 2026: a tunnel that restarted 800 times
 
 - **Concept:** `Restart=always` makes systemd start a service again whenever

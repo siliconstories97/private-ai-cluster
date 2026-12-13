@@ -36,7 +36,7 @@ Why it is built this way:
 |---|---|
 | `server.py` | The web server. Checks the password and passes chats to Ollama. |
 | `set_password.py` | Sets or changes the chat password. |
-| `static/` | The login page and chat page (HTML and JavaScript). |
+| `static/` | The login and chat pages: `chat.html`, `app.js` (chat logic), `markdown.js` (formats answers), `style.css` (look, light and dark), `theme.js` (remembers your theme). |
 | `LEARN.md` | The ideas behind this page, where they are in the code, and small exercises. |
 
 ## First-time setup
@@ -75,6 +75,9 @@ You should see `Chat page running on port 8080.` and one line per phone, such
 as `Phone node1: Ollama at http://127.0.0.1:11434`.
 Leave it running. Each visit prints one short line here.
 
+If the page was already running before you pulled new files, stop it with
+`Ctrl+C` and start it again, then reload the page in the browser.
+
 **5. Find the Pi's address.** Pi, terminal 3:
 ```bash
 hostname -I
@@ -84,6 +87,12 @@ The first number, for example `192.168.1.50`, is the Pi's Wi-Fi address.
 **6. Open the page.** On any device on the same Wi-Fi, open
 `http://192.168.1.50:8080` (use your number). On the Pi itself,
 `http://localhost:8080` also works. Log in and ask something short.
+
+While the phone works you see a **Thinking** animation with a timer, then
+the whole answer appears at once, formatted (lists, bold, code blocks with a
+Copy button). In **Settings** (the gear) you can switch to **Word by word**,
+which shows each word as it is written, and pick a light or dark theme.
+These choices are saved in that browser only.
 
 To stop the page, press `Ctrl+C` in terminal 2.
 

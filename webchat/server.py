@@ -48,6 +48,15 @@ PHONES_CONF = Path(
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
 DEFAULT_MODEL = os.environ.get("CHAT_MODEL", "gemma3:1b")
 
+# The page's files, and the type the browser is told each one is.
+STATIC_FILES = {
+    "/app.js": "text/javascript; charset=utf-8",
+    "/login.js": "text/javascript; charset=utf-8",
+    "/markdown.js": "text/javascript; charset=utf-8",
+    "/theme.js": "text/javascript; charset=utf-8",
+    "/style.css": "text/css; charset=utf-8",
+}
+
 SESSION_HOURS = 12
 MAX_BODY = 200_000  # bytes; a long chat history fits easily
 COOKIE = "chat_session"
@@ -260,10 +269,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(303, extra={"Location": "/login"})
         elif path == "/login":
             self.static_file("login.html", "text/html; charset=utf-8")
-        elif path == "/app.js":
-            self.static_file("app.js", "text/javascript; charset=utf-8")
-        elif path == "/login.js":
-            self.static_file("login.js", "text/javascript; charset=utf-8")
+        elif path in STATIC_FILES:
+            # Only these fixed files can be fetched, never any other path.
+            self.static_file(path[1:], STATIC_FILES[path])
         elif path == "/api/phones":
             if not self.logged_in():
                 return self.send_json(401, {"error": "Please log in"})

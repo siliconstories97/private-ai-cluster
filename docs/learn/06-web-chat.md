@@ -57,6 +57,23 @@ What it does, using the ideas above:
 - What you type is shown as plain text, never run as code, so a message can't
   attack the page.
 - The server log never records your chat text.
+- While the phone works, a **Thinking** animation with a timer shows that
+  something is happening. By default the whole answer then appears at once;
+  Settings can switch to word by word.
+- Answers are formatted from **Markdown** (see below) by `markdown.js`,
+  which builds page elements one by one and never inserts raw HTML.
+
+**Waiting feels shorter when you can see progress.** The phone writes about
+7 words a second whatever the page does. A page can't make the model faster,
+but it can make waiting feel better: show at once that the question arrived,
+show a timer, then show the answer. "All at once" means you see nothing for
+longer but then read a finished answer; "word by word" means you start
+reading sooner. Same total time.
+
+**Markdown** is how models format text: `**bold**`, `` `code` ``, lines
+starting with `-` or `1.` for lists, and three backticks around a code
+block. The page turns those symbols into real bold text, lists and code
+boxes.
 
 ## Try it yourself
 
@@ -103,4 +120,9 @@ What it does, using the ideas above:
    see** the session cookie. Change one character of its value, reload the
    page, and you are sent back to the login page: the signature caught it.
 
-5. Clean up: `rm -r ~/web-practice`.
+5. **Your browser:** in the chat page, open Settings (gear), choose **Word by
+   word**, and ask "List 3 uses of a Raspberry Pi". Then switch back to **All
+   at once** and ask again. Compare the time under each answer: about the
+   same. Which one *felt* faster?
+
+6. Clean up: `rm -r ~/web-practice`.
