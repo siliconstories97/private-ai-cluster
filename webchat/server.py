@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private AI chat: a small, password-protected web page served by the Pi.
+"""Guru, the private AI chat: a small, password-protected web page served by the Pi.
 
 The browser talks to this server. This server talks to Ollama on each phone
 through that phone's SSH tunnel. The phones and their Pi ports are listed in
@@ -29,6 +29,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import store  # saved chats and the Memory list (webchat/store.py)
+
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 CONFIG_FILE = Path(
@@ -47,6 +49,24 @@ PHONES_CONF = Path(
 # Setting OLLAMA_URL skips phones.conf and uses that one address.
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
 DEFAULT_MODEL = os.environ.get("CHAT_MODEL", "gemma3:1b")
+# How much of a chat is sent to the model, in characters (about 4 per token).
+# gemma3 on the phone reads about 4096 tokens at once, and needs room left
+# over to write its answer, so only the newest messages that fit are sent.
+CONTEXT_CHARS = int(os.environ.get("CHAT_CONTEXT_CHARS", "8000"))
+
+SYSTEM_PROMPT = (
+    "You are Guru, a helpful assistant running privately on the user's own "
+    "phone. Answer clearly and briefly."
+)
+
+# The page's files, and the type the browser is told each one is.
+STATIC_FILES = {
+    "/app.js": "text/javascript; charset=utf-8",
+    "/login.js": "text/javascript; charset=utf-8",
+    "/markdown.js": "text/javascript; charset=utf-8",
+    "/theme.js": "text/javascript; charset=utf-8",
+    "/style.css": "text/css; charset=utf-8",
+}
 
 SESSION_HOURS = 12
 MAX_BODY = 200_000  # bytes; a long chat history fits easily
@@ -174,6 +194,23 @@ def phone_url(name):
     return PHONES.get(name)
 
 
+def build_prompt(messages, memory):
+    """What the model is sent: who it is, the Memory list, then the newest
+    messages that fit in CONTEXT_CHARS. The full chat is still saved."""
+    system = SYSTEM_PROMPT
+    if memory:
+        system += "\n\nThings the user asked you to remember:\n" + "\n".join(
+            f"- {m}" for m in memory
+        )
+    kept, used = [], len(system)
+    for m in reversed(messages):
+        if kept and used + len(m["content"]) > CONTEXT_CHARS:
+            break  # older messages don't fit; the newest one is always sent
+        kept.append(m)
+        used += len(m["content"])
+    return [{"role": "system", "content": system}] + kept[::-1]
+
+
 def make_token():
     expires = str(int(time.time()) + SESSION_HOURS * 3600)
     sig = hmac.new(bytes.fromhex(CONFIG["secret"]), expires.encode(), "sha256").hexdigest()
@@ -260,10 +297,20 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(303, extra={"Location": "/login"})
         elif path == "/login":
             self.static_file("login.html", "text/html; charset=utf-8")
-        elif path == "/app.js":
-            self.static_file("app.js", "text/javascript; charset=utf-8")
-        elif path == "/login.js":
-            self.static_file("login.js", "text/javascript; charset=utf-8")
+        elif path in STATIC_FILES:
+            # Only these fixed files can be fetched, never any other path.
+            self.static_file(path[1:], STATIC_FILES[path])
+        elif path.startswith("/api/") and not self.logged_in():
+            return self.send_json(401, {"error": "Please log in"})
+        elif path == "/api/chats":
+            self.send_json(200, {"chats": store.list_chats()})
+        elif path.startswith("/api/chats/"):
+            chat = store.get_chat(path.rsplit("/", 1)[1])
+            if not chat:
+                return self.send_json(404, {"error": "Chat not found"})
+            self.send_json(200, chat)
+        elif path == "/api/memory":
+            self.send_json(200, {"memory": store.get_memory()})
         elif path == "/api/phones":
             if not self.logged_in():
                 return self.send_json(401, {"error": "Please log in"})
@@ -285,10 +332,28 @@ class Handler(BaseHTTPRequestHandler):
                 200, {"ok": True},
                 {"Set-Cookie": f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"},
             )
+        elif path.startswith("/api/") and not self.logged_in():
+            return self.send_json(401, {"error": "Please log in"})
         elif path == "/api/chat":
-            if not self.logged_in():
-                return self.send_json(401, {"error": "Please log in"})
             self.chat()
+        elif path == "/api/chats":
+            data = self.read_json() or {}
+            chat = store.create_chat(data.get("title", ""))
+            if not chat:
+                return self.send_json(400, {"error": "Too many saved chats. Delete some first."})
+            self.send_json(200, {"id": chat["id"], "title": chat["title"]})
+        elif m := re.fullmatch(r"/api/chats/([0-9a-f]{16})/(rename|delete)", path):
+            data = self.read_json() or {}
+            if m[2] == "rename":
+                ok = store.rename_chat(m[1], data.get("title", ""))
+            else:
+                ok = store.delete_chat(m[1])
+            self.send_json(200 if ok else 404, {"ok": ok})
+        elif path == "/api/memory":
+            data = self.read_json()
+            if not data or not isinstance(data.get("memory"), list):
+                return self.send_json(400, {"error": "Bad request"})
+            self.send_json(200, {"memory": store.set_memory(data["memory"])})
         else:
             self.send(404, b"Not found")
 
@@ -337,11 +402,16 @@ class Handler(BaseHTTPRequestHandler):
         data = self.read_json()
         if not data or not isinstance(data.get("messages"), list):
             return self.send_json(400, {"error": "Bad request"})
+        # Only "user" and "assistant" messages are taken from the browser;
+        # the "system" message (who Guru is, the Memory list) is made here.
         messages = [
             {"role": m.get("role"), "content": str(m.get("content", ""))}
             for m in data["messages"]
-            if isinstance(m, dict) and m.get("role") in ("system", "user", "assistant")
+            if isinstance(m, dict) and m.get("role") in ("user", "assistant")
         ]
+        if not messages:
+            return self.send_json(400, {"error": "Bad request"})
+        chat_id = data.get("chat_id")
         phone = str(data.get("phone") or "")
         url = phone_url(phone)
         if not url:
@@ -349,7 +419,8 @@ class Handler(BaseHTTPRequestHandler):
         if problem := not_tunnel(url):
             return self.send_json(502, {"error": problem})
         model = str(data.get("model") or DEFAULT_MODEL)
-        body = json.dumps({"model": model, "messages": messages, "stream": True}).encode()
+        prompt = build_prompt(messages, store.get_memory())
+        body = json.dumps({"model": model, "messages": prompt, "stream": True}).encode()
         req = urllib.request.Request(
             url + "/api/chat", body, {"Content-Type": "application/json"}
         )
@@ -366,18 +437,28 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
+        answer = []  # the answer's pieces, kept to save the chat afterwards
         try:
             with upstream:
                 for line in upstream:
+                    try:
+                        answer.append(json.loads(line).get("message", {}).get("content", ""))
+                    except (ValueError, AttributeError):
+                        pass
                     self.wfile.write(line)
                     self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
-            pass  # the browser closed the page or pressed Stop
+            pass  # the browser closed the page, pressed Stop, or sent a new message
         except OSError:
             try:
                 self.wfile.write(b'{"error":"Connection to Ollama was lost"}\n')
             except OSError:
                 pass
+        finally:
+            # Save the chat, with the answer so far (also when it was stopped).
+            text = "".join(answer)
+            if chat_id and text:
+                store.save_messages(chat_id, messages + [{"role": "assistant", "content": text}])
         self.close_connection = True
 
 
@@ -387,7 +468,7 @@ def main():
     PHONES = load_phones()
     server = ThreadingHTTPServer((LISTEN_HOST, LISTEN_PORT), Handler)
     server.daemon_threads = True
-    print(f"Chat page running on port {LISTEN_PORT}.")
+    print(f"Chat page running on port {LISTEN_PORT}. Chats are saved in {store.DATA_DIR}")
     for name, url in PHONES.items():
         print(f"  Phone {name}: Ollama at {url}")
     print(f"Open http://<Pi's IP>:{LISTEN_PORT} on a device on your home Wi-Fi. Ctrl+C stops it.")

@@ -16,7 +16,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 - The Pi reaches Ollama only through an SSH tunnel (`-L 11434:localhost:11434`).
 - Ollama has no password, so do **not** set `OLLAMA_HOST=0.0.0.0`.
 - Claude Code on the Pi can run commands on the phone over SSH.
-- Web chat page (`webchat/`): a small Python server on the Pi (port 8080, password login) serves a chat page on home Wi-Fi and passes chats to Ollama through the tunnel, streaming answers word by word. It has a phone menu with green/red status dots. Setup steps: `webchat/README.md`.
+- Web chat page (`webchat/`): a small Python server on the Pi (port 8080, password login) serves a chat page on home Wi-Fi and passes chats to Ollama through the tunnel, shows a "Thinking" animation while the phone works, then the formatted answer (all at once, or word by word in Settings), with light/dark themes and a phone menu with green/red status dots. Setup steps: `webchat/README.md`.
 - **Several phones:** each phone has a label (`node1`, `node2`, `node3`; not the model name, so two Nord 2s can't clash). The label is the `Host` name in `~/.ssh/config` on the Pi (with `HostKeyAlias`) and is saved on the phone in `~/.node-name`. The list of phones and their Pi ports is `~/.config/private-ai/phones.conf` on the Pi (`node1 11434`, `node2 11435`, ...). One tunnel per phone: `ai-tunnel@NAME`. `ai-status` on the Pi shows which phone is up or down. Guide: `docs/many-phones.md`.
 
 ## Current status
@@ -88,8 +88,21 @@ Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
 1. Pull a 3B model on the phone (for example `ollama pull gemma3:4b` or a 3B model; check RAM use) and compare speed, RAM and answer quality against `gemma3:1b`. Record the results in the tracker notes.
 2. Move the first phone to the multi-phone setup (`docs/many-phones.md` Part A), then add the two spare phones as `node2` and `node3` (Part B).
 
+## Future ideas (not started)
+Also in the tracker, sheet "Future ideas". No work on these yet.
+- **Image understanding** with `gemma3:4b` (vision): upload a photo and ask about it. Should fit in node1's free RAM.
+- **Image generation** on a phone with stable-diffusion.cpp, as a separate service next to Ollama. Slow on CPU: minutes per small image, several GB of RAM, a hot phone.
+- **GPU acceleration research:** llama.cpp with Vulkan on the phone's Mali GPU (Dimensity 1200).
+- **Down-alerts** to my own phone via ntfy when a node goes down, using `ai-status`'s exit code.
+- **The Pi rejoins as its own node**, running its own Ollama on a separate port (not 11434), listed in `phones.conf`.
+- **Saved conversations** in a sidebar, like threads, with chat history stored on the Pi. *Built on the test branch* (with a Memory list), waiting for review.
+- **Parallel conversations across phones:** each chat runs on whichever phone is free, so 3 phones answer 3 chats at once. Builds on `phones.conf` and the status checks. Medium.
+- **A coordinator** that splits a big ask into smaller tasks, sends them to the phones and combines the answers. Hard, but a good learning project.
+- **Tool-using agents:** the model runs actions (search files, run commands), for example `llama3.2:3b` with tool calling.
+- **Nightly backup** of saved chats and memory (`~/.local/share/private-ai-chat`) from the Pi to a USB stick or one of the phones, because they live only on the Pi's SD card.
+- Honest limit for the last two: 1B to 3B models on a phone CPU are much weaker at planning and much slower than a large cloud model, so they suit simple tasks only.
+
 ## Later ideas
-- Alert my own phone (for example with ntfy) when a node goes down, using `ai-status`'s exit code.
 - Reach the chat page away from home through a private VPN (Tailscale or WireGuard), never by opening a router port.
 - Network monitor that flags unknown devices, with the local model summarising alerts.
 - Security lab: scan my own phone with `nmap`, watch traffic with `tcpdump`.

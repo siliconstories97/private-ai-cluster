@@ -1,4 +1,4 @@
-# Web chat page (on the Pi)
+# Guru: the web chat page (on the Pi)
 
 A small chat page that the Pi serves on your home Wi-Fi. You open it in a
 browser (on your phone, laptop or the Pi itself), log in with a password, and
@@ -35,8 +35,9 @@ Why it is built this way:
 | File | What it does |
 |---|---|
 | `server.py` | The web server. Checks the password and passes chats to Ollama. |
+| `store.py` | Saves chats and the Memory list as files on the Pi. |
 | `set_password.py` | Sets or changes the chat password. |
-| `static/` | The login page and chat page (HTML and JavaScript). |
+| `static/` | The login and chat pages: `chat.html`, `app.js` (chat logic), `markdown.js` (formats answers), `style.css` (look, light and dark), `theme.js` (remembers your theme). |
 | `LEARN.md` | The ideas behind this page, where they are in the code, and small exercises. |
 
 ## First-time setup
@@ -75,6 +76,9 @@ You should see `Chat page running on port 8080.` and one line per phone, such
 as `Phone node1: Ollama at http://127.0.0.1:11434`.
 Leave it running. Each visit prints one short line here.
 
+If the page was already running before you pulled new files, stop it with
+`Ctrl+C` and start it again, then reload the page in the browser.
+
 **5. Find the Pi's address.** Pi, terminal 3:
 ```bash
 hostname -I
@@ -84,6 +88,25 @@ The first number, for example `192.168.1.50`, is the Pi's Wi-Fi address.
 **6. Open the page.** On any device on the same Wi-Fi, open
 `http://192.168.1.50:8080` (use your number). On the Pi itself,
 `http://localhost:8080` also works. Log in and ask something short.
+
+While the phone works you see a **Thinking** animation with a timer, then
+the whole answer appears at once, formatted (lists, bold, code blocks with a
+Copy button). Markdown and HTML code boxes also have a **Preview**
+button; HTML previews run in a locked box with scripts turned off. In **Settings** (the gear) you can switch to **Word by word**,
+which shows each word as it is written, and pick a light or dark theme.
+You can keep typing while Guru answers. Sending then **interrupts**: Guru
+stops, keeps what it wrote, and answers your new message with both in mind.
+In Settings you can choose **Wait in line** instead, so your message is sent
+when the current answer is finished. With an empty box the button is Stop.
+These choices are saved in that browser only.
+
+**Saved chats and Memory.** Every chat is saved on the Pi, so after a
+refresh or on another device you find it in the chat list (the ☰ button on
+a phone or iPad, always visible on a wide screen). You can rename or delete
+chats there. In Settings > Memory you can list things Guru should always
+know; "Remember" under one of your messages adds it there. These files live
+in `~/.local/share/private-ai-chat/`, outside the repo, readable only by
+you. To back them up, copy that folder.
 
 To stop the page, press `Ctrl+C` in terminal 2.
 

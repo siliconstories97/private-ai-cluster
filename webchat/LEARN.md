@@ -145,7 +145,9 @@ contain code. If a page inserts it as HTML, the browser might run it (this is
 called *XSS*). Servers also get junk, huge or fake requests.
 
 **In our code.**
-- `app.js` uses `textContent`, never `innerHTML`, so text stays text.
+- `app.js` puts your messages on screen with `textContent`, and `markdown.js`
+  builds formatted answers element by element, never with `innerHTML`, so
+  text stays text. (`innerHTML` is used only for two fixed icons.)
 - The `Content-Security-Policy` header in `send()` tells the browser to run
   only our own script files.
 - `read_json()` refuses anything that isn't JSON or is over 200 kB.

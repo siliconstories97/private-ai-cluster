@@ -3,6 +3,90 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: Guru remembers
+
+- **Concept:** a model forgets everything between requests. "Memory" is
+  really the *page* storing things and sending them again. Two kinds:
+  **saved chats** (files on the Pi, so any device sees the same chats) and
+  a short **Memory list** that is put at the top of every chat as a
+  *system prompt*: hidden instructions the model reads first. A model can
+  only read so much at once (its *context window*, about 4096 tokens for
+  gemma3 on the phone), so only the newest messages that fit are sent.
+- **How we built it:** `webchat/store.py` saves each chat as a JSON file in
+  `~/.local/share/private-ai-chat/users/default/chats/`, and the Memory list
+  in `memory.json` beside it (folders 700, files 600: only you can read
+  them). It writes to a temporary file and renames it, so a power cut can't
+  leave half a file. Chat ids may only be 16 hex characters, so a request
+  for `../../config` is refused. `server.py` builds the prompt: who Guru
+  is, the Memory list, then the newest messages within 8000 characters. The
+  page got a chat sidebar (open, rename, delete), "Remember" under your
+  messages, and a Memory section in Settings.
+- **Try it yourself:** add "My favourite colour is green" in Settings >
+  Memory, start a new chat and ask "What is my favourite colour?". Then on the Pi run
+  `ls -l ~/.local/share/private-ai-chat/users/default/chats/` to see one
+  file per chat, and `python3 -m json.tool` on one of them to read it.
+
+## 13 Dec 2026: steering Guru while it answers
+
+- **Concept:** a chat model has no memory of its own. Every time you send,
+  the page sends the *whole conversation* so far (the "history"), and the
+  model answers the last message with all of it in mind. So to "steer" an
+  answer, the page stops the current one, keeps the part already written in
+  the history, and sends your new message after it. Stopping also frees the
+  phone at once: when the page hangs up, Ollama stops writing.
+- **How we built it:** the message box never locks. While Guru answers, the
+  round button is **Stop** when the box is empty and **Send** when you have
+  typed. In `app.js`, Send then either *interrupts* (default: abort the
+  request with an `AbortController`, mark the answer "interrupted", send the
+  new message) or, in Settings, *waits in line* (the message shows greyed
+  out and is sent when the answer finishes). A `waiting` list holds those
+  messages in order.
+- **Try it yourself:** ask "List 10 uses of a Raspberry Pi", and while it is
+  thinking send "only 3, please". Guru stops and gives 3. Then open browser
+  developer tools (on a computer, F12 > Network), send again and click the
+  `chat` request: under Payload you can see the whole history being sent,
+  including the interrupted answer.
+
+## 13 Dec 2026: the page is now "Guru", with code previews
+
+- **Concept:** a *sandbox* is a locked room for code you don't trust. An
+  HTML preview shows a web page made by the model inside a sandboxed
+  `iframe` (a page within the page). With an empty `sandbox` setting the
+  preview can't run scripts, send forms or open pop-ups, and it counts as an
+  unknown separate website, so it can't read the chat, your login cookie or
+  anything else on Guru. The page's security rules (Content-Security-Policy)
+  also stop it loading anything from the internet.
+- **How we built it:** `markdown.js` gives Markdown and HTML code boxes a
+  **Preview** button next to **Copy**. Markdown previews reuse the same safe
+  formatter as the answers; HTML goes into
+  `<iframe sandbox="" srcdoc="...">`. The name "Private AI" became "Guru" in
+  `chat.html`, `login.html` and the start screen.
+- **Try it yourself:** ask Guru "Write a small HTML page with a button that
+  shows an alert". Press **Preview**: the page appears, but the button does
+  nothing, because scripts are blocked in the sandbox. That is the sandbox
+  doing its job.
+
+## 13 Dec 2026: a modern chat page that feels faster
+
+- **Concept:** *perceived speed*. The phone still writes about 7 words a
+  second, but waiting feels shorter when the page shows at once that it is
+  working (a "Thinking" animation and timer), then shows the answer. Models
+  format answers in *Markdown*, which the page turns into lists, bold text
+  and code boxes. *CSS variables* let one stylesheet switch between light
+  and dark by swapping a few colour values.
+- **How we built it:** `app.js` shows the thinking indicator until the
+  answer is ready, counting words as they arrive, then fades the whole
+  answer in (or shows it word by word, in Settings). `markdown.js` formats
+  answers by building page elements one at a time, never with raw HTML, so
+  `<script>` in an answer stays harmless text. `style.css` holds the new
+  look; `theme.js` remembers light or dark in your browser
+  (`localStorage`). The server only got three more allowed file names.
+  No new programs to install.
+- **Try it yourself:** ask "Write a bash one-liner to show free disk space",
+  then press **Copy** on the code box and paste it into a Pi terminal. Then
+  do exercise 5 in chapter [6](06-web-chat.md): compare "All at once" with
+  "Word by word".
+
 ## 13 Dec 2026: a tunnel that restarted 800 times
 
 - **Concept:** `Restart=always` makes systemd start a service again whenever
