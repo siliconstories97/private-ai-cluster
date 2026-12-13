@@ -70,6 +70,12 @@ show a timer, then show the answer. "All at once" means you see nothing for
 longer but then read a finished answer; "word by word" means you start
 reading sooner. Same total time.
 
+**Memory.** The model keeps nothing between questions. Each time, the page
+sends the conversation so far. Saved chats are files on the Pi, so the iPad
+and the phone see the same list. The Memory list is sent first, as a hidden
+*system prompt*, in every chat. Only the newest messages that fit in the
+model's *context window* are sent; the full chat stays saved.
+
 **Markdown** is how models format text: `**bold**`, `` `code` ``, lines
 starting with `-` or `1.` for lists, and three backticks around a code
 block. The page turns those symbols into real bold text, lists and code

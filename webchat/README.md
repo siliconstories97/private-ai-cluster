@@ -35,6 +35,7 @@ Why it is built this way:
 | File | What it does |
 |---|---|
 | `server.py` | The web server. Checks the password and passes chats to Ollama. |
+| `store.py` | Saves chats and the Memory list as files on the Pi. |
 | `set_password.py` | Sets or changes the chat password. |
 | `static/` | The login and chat pages: `chat.html`, `app.js` (chat logic), `markdown.js` (formats answers), `style.css` (look, light and dark), `theme.js` (remembers your theme). |
 | `LEARN.md` | The ideas behind this page, where they are in the code, and small exercises. |
@@ -98,6 +99,14 @@ stops, keeps what it wrote, and answers your new message with both in mind.
 In Settings you can choose **Wait in line** instead, so your message is sent
 when the current answer is finished. With an empty box the button is Stop.
 These choices are saved in that browser only.
+
+**Saved chats and Memory.** Every chat is saved on the Pi, so after a
+refresh or on another device you find it in the chat list (the ☰ button on
+a phone or iPad, always visible on a wide screen). You can rename or delete
+chats there. In Settings > Memory you can list things Guru should always
+know; "Remember" under one of your messages adds it there. These files live
+in `~/.local/share/private-ai-chat/`, outside the repo, readable only by
+you. To back them up, copy that folder.
 
 To stop the page, press `Ctrl+C` in terminal 2.
 

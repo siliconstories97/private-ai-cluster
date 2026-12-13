@@ -3,6 +3,29 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 13 Dec 2026: Guru remembers
+
+- **Concept:** a model forgets everything between requests. "Memory" is
+  really the *page* storing things and sending them again. Two kinds:
+  **saved chats** (files on the Pi, so any device sees the same chats) and
+  a short **Memory list** that is put at the top of every chat as a
+  *system prompt*: hidden instructions the model reads first. A model can
+  only read so much at once (its *context window*, about 4096 tokens for
+  gemma3 on the phone), so only the newest messages that fit are sent.
+- **How we built it:** `webchat/store.py` saves each chat as a JSON file in
+  `~/.local/share/private-ai-chat/users/default/chats/`, and the Memory list
+  in `memory.json` beside it (folders 700, files 600: only you can read
+  them). It writes to a temporary file and renames it, so a power cut can't
+  leave half a file. Chat ids may only be 16 hex characters, so a request
+  for `../../config` is refused. `server.py` builds the prompt: who Guru
+  is, the Memory list, then the newest messages within 8000 characters. The
+  page got a chat sidebar (open, rename, delete), "Remember" under your
+  messages, and a Memory section in Settings.
+- **Try it yourself:** add "My favourite colour is green" in Settings >
+  Memory, start a new chat and ask "What is my favourite colour?". Then on the Pi run
+  `ls -l ~/.local/share/private-ai-chat/users/default/chats/` to see one
+  file per chat, and `python3 -m json.tool` on one of them to read it.
+
 ## 13 Dec 2026: steering Guru while it answers
 
 - **Concept:** a chat model has no memory of its own. Every time you send,

@@ -1,4 +1,4 @@
-// Chat page logic. The chat history lives only in this browser tab.
+// Chat page logic. Chats are saved on the Pi (see store.py), so they come back on any device.
 const log = document.getElementById("log");
 const thread = document.getElementById("thread");
 const form = document.getElementById("f");
@@ -8,13 +8,18 @@ const modelSel = document.getElementById("model");
 const phoneSel = document.getElementById("phone");
 const phoneDot = document.getElementById("phone-dot");
 const sheet = document.getElementById("sheet");
+const side = document.getElementById("side");
+const chatList = document.getElementById("chat-list");
 
-let history = [];      // [{role, content}]
+let convo = [];        // this chat so far: [{role, content}]
 let controller = null; // set while an answer is being written
 let phoneUp = {};      // phone name -> true/false, from the last check
 let waiting = [];      // messages typed while Guru was answering: [{text, bubble}]
 let steering = false;  // true when the current answer was stopped by a new message
 let chatId = 0;        // goes up on "New chat", so an old answer can't land in a new chat
+let currentId = null;  // the saved chat on screen (made on the Pi at your first message)
+let chats = [];        // the saved chats list: [{id, title, updated}]
+let memory = [];       // the Memory list, shared by all chats and devices
 
 // Settings are kept in this browser (localStorage), not on the Pi.
 const stored = (key, allowed) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : allowed[0]);
@@ -60,6 +65,23 @@ function row(role) {
   r.append(b);
   thread.append(r);
   return b;
+}
+
+// Your message, with a small "Remember" button that adds it to Memory.
+function userRow(text) {
+  const bubble = row("user");
+  bubble.textContent = text;
+  const btn = el("button", "remember", "Remember");
+  btn.type = "button";
+  btn.title = "Add this message to Guru's Memory";
+  btn.onclick = async () => {
+    if (await saveMemory([...memory, text])) {
+      btn.textContent = "Remembered ✓";
+      btn.classList.add("done");
+    }
+  };
+  bubble.parentElement.append(btn);
+  return bubble;
 }
 
 function showError(text) {
@@ -193,12 +215,34 @@ function thinking(target, phone) {
 // `bubble` is the message's bubble if it is already on screen (a waiting one).
 async function ask(text, bubble) {
   const myChat = chatId;
-  history.push({ role: "user", content: text });
+  const mine = new AbortController();
+  controller = mine; // set at once, so the button turns to Stop
+  busy(true);
+  convo.push({ role: "user", content: text });
   if (bubble) {
     bubble.parentElement.classList.remove("queued");
     bubble.parentElement.querySelector(".queued-label")?.remove();
-  } else row("user").textContent = text;
+  } else userRow(text);
   toBottom();
+
+  // The first message of a new chat creates the chat on the Pi.
+  if (!currentId) {
+    const r = await fetch("/api/chats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: text }),
+    });
+    if (r.status === 401) return (location.href = "/login");
+    if (myChat !== chatId) { // "New chat" was pressed meanwhile
+      if (controller === mine) controller = null;
+      return busy();
+    }
+    if (r.ok) {
+      currentId = (await r.json()).id;
+      window.history.replaceState(null, "", "#" + currentId);
+      loadChats();
+    }
+  }
 
   const out = row("assistant");
   const phone = phoneSel.value;
@@ -217,7 +261,7 @@ async function ask(text, bubble) {
     drawQueued = true;
     requestAnimationFrame(() => {
       drawQueued = false;
-      if (!controller) return; // finished meanwhile; finish() draws the end state
+      if (controller !== mine) return; // finished meanwhile; finish() draws the end state
       const stick = nearBottom();
       renderAnswer(answerEl, answer);
       answerEl.lastElementChild?.classList.add("cursor");
@@ -226,16 +270,14 @@ async function ask(text, bubble) {
     });
   };
 
-  controller = new AbortController();
-  busy(true);
   const started = performance.now();
   let failed = false;
   try {
     const r = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, model, messages: history }),
-      signal: controller.signal,
+      body: JSON.stringify({ phone, model, chat_id: currentId, messages: convo }),
+      signal: mine.signal,
     });
     if (r.status === 401) return (location.href = "/login");
     if (!r.ok) throw new Error((await r.json()).error || "Request failed");
@@ -268,16 +310,20 @@ async function ask(text, bubble) {
     }
   } finally {
     indicator.stop();
-    const stopped = controller?.signal.aborted;
+    const stopped = mine.signal.aborted;
+    if (myChat !== chatId) { // "New chat" or another chat was opened meanwhile
+      if (controller === mine) controller = null;
+      return busy();
+    }
     const steered = steering;
     steering = false;
     controller = null;
     busy(false);
-    if (myChat !== chatId) return; // "New chat" was pressed meanwhile
     if (answer) {
       // A partial answer stays in the history, so the model sees what it
       // had said before your new message.
-      history.push({ role: "assistant", content: answer });
+      convo.push({ role: "assistant", content: answer });
+      setTimeout(loadChats, 500); // the Pi has saved it; refresh the list order
       finish(out, answerEl, answer, {
         phone, model, stats, failed,
         stopped: steered ? "interrupted" : stopped || failed ? "stopped" : "",
@@ -287,7 +333,7 @@ async function ask(text, bubble) {
       out.parentElement.remove(); // nothing was written: remove the indicator
       // Keep the question if you are steering (your next message adds to it);
       // otherwise drop it, so it can be asked again.
-      if (!steered) history.pop();
+      if (!steered) convo.pop();
     }
     // Send the next waiting message, if any.
     const next = waiting.shift();
@@ -338,8 +384,7 @@ function updateSend() {
 
 // A message typed while Guru answers. It shows at once, marked as waiting.
 function addWaiting(text, label) {
-  const bubble = row("user");
-  bubble.textContent = text;
+  const bubble = userRow(text);
   const r = bubble.parentElement;
   r.classList.add("queued");
   r.append(el("span", "queued-label", label));
@@ -383,14 +428,182 @@ box.addEventListener("input", () => {
 });
 
 // ---------- header buttons and settings ----------
-document.getElementById("clear").onclick = () => {
+// ---------- saved chats ----------
+// Leave whatever is on screen: stop an answer, forget waiting messages.
+function leaveChat() {
   chatId++;
   waiting = [];
   controller?.abort();
-  history = [];
+  convo = [];
+}
+
+function newChat() {
+  leaveChat();
+  currentId = null;
+  window.history.replaceState(null, "", location.pathname);
   welcome();
+  drawChats();
+  closeSide();
   box.focus();
+}
+
+async function openChat(id) {
+  leaveChat();
+  const myChat = chatId;
+  const r = await fetch("/api/chats/" + encodeURIComponent(id));
+  if (r.status === 401) return (location.href = "/login");
+  if (myChat !== chatId) return;
+  if (!r.ok) { currentId = null; welcome(); return showError("That chat was not found. It may have been deleted."); }
+  const chat = await r.json();
+  currentId = chat.id;
+  window.history.replaceState(null, "", "#" + chat.id);
+  convo = chat.messages || [];
+  thread.replaceChildren();
+  if (!convo.length) welcome();
+  for (const m of convo) {
+    if (m.role === "user") userRow(m.content);
+    else {
+      const out = row("assistant");
+      const md = el("div", "md");
+      out.append(md);
+      renderAnswer(md, m.content);
+      const meta = el("div", "meta");
+      const btn = el("button");
+      btn.type = "button";
+      btn.innerHTML = '<svg><use href="#i-copy"/></svg>'; // a fixed icon
+      btn.append(el("span", "", "Copy"));
+      btn.onclick = () => copy(m.content, btn);
+      meta.append(btn);
+      out.append(meta);
+    }
+  }
+  drawChats();
+  closeSide();
+  toBottom();
+}
+
+async function loadChats() {
+  const r = await fetch("/api/chats");
+  if (!r.ok) return;
+  chats = (await r.json()).chats;
+  drawChats();
+}
+
+const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+
+function drawChats() {
+  chatList.replaceChildren();
+  if (!chats.length) chatList.append(el("div", "chat-empty", "Your chats will appear here."));
+  for (const c of chats) {
+    const item = el("div", "chat-item" + (c.id === currentId ? " active" : ""));
+    const open = el("button", "open", c.title);
+    open.type = "button";
+    open.title = c.title;
+    open.onclick = () => openChat(c.id);
+    const ren = el("button", "act");
+    ren.type = "button";
+    ren.title = "Rename";
+    ren.innerHTML = ICON_EDIT; // fixed icon
+    ren.onclick = () => renameChat(c, item);
+    const del = el("button", "act");
+    del.type = "button";
+    del.title = "Delete";
+    del.innerHTML = ICON_TRASH; // fixed icon
+    // First tap asks "Delete?", a second tap within 3 seconds deletes.
+    del.onclick = async () => {
+      if (!del.classList.contains("confirm")) {
+        del.classList.add("confirm");
+        del.textContent = "Delete?";
+        setTimeout(() => { if (del.isConnected) drawChats(); }, 3000);
+        return;
+      }
+      await post(`/api/chats/${c.id}/delete`, {});
+      if (c.id === currentId) newChat();
+      loadChats();
+    };
+    item.append(open, ren, del);
+    chatList.append(item);
+  }
+}
+
+function renameChat(c, item) {
+  const input = el("input");
+  input.value = c.title;
+  input.maxLength = 80;
+  item.replaceChildren(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const save = async (keep) => {
+    if (done) return;
+    done = true;
+    if (keep && input.value.trim()) await post(`/api/chats/${c.id}/rename`, { title: input.value });
+    loadChats();
+  };
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") save(true);
+    if (e.key === "Escape") save(false);
+  };
+  input.onblur = () => save(true);
+}
+
+async function post(url, body) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (r.status === 401) location.href = "/login";
+  return r;
+}
+
+function closeSide() { side.classList.remove("open"); }
+document.getElementById("menu").onclick = () => side.classList.add("open");
+document.getElementById("scrim").onclick = closeSide;
+document.getElementById("new-chat").onclick = newChat;
+document.getElementById("clear").onclick = newChat;
+
+// ---------- memory ----------
+async function loadMemory() {
+  const r = await fetch("/api/memory");
+  if (r.ok) memory = (await r.json()).memory;
+  drawMemory();
+}
+
+async function saveMemory(items) {
+  const r = await post("/api/memory", { memory: items });
+  if (!r.ok) return false;
+  memory = (await r.json()).memory;
+  drawMemory();
+  return true;
+}
+
+function drawMemory() {
+  const list = document.getElementById("memory-list");
+  list.replaceChildren();
+  if (!memory.length) list.append(el("li", "none", "Nothing yet. For example: \"I have 3 phones called node1, node2 and node3.\""));
+  memory.forEach((text, i) => {
+    const li = el("li");
+    const x = el("button", "", "×");
+    x.type = "button";
+    x.title = "Forget this";
+    x.setAttribute("aria-label", "Forget this");
+    x.onclick = () => saveMemory(memory.filter((_, j) => j !== i));
+    li.append(el("span", "", text), x);
+    list.append(li);
+  });
+}
+
+const memInput = document.getElementById("memory-input");
+document.getElementById("memory-add").onclick = async () => {
+  const text = memInput.value.trim();
+  if (text && await saveMemory([...memory, text])) memInput.value = "";
+  memInput.focus();
 };
+memInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); document.getElementById("memory-add").click(); }
+});
 
 function applyTheme() {
   if (settings.theme === "auto") delete document.documentElement.dataset.theme;
@@ -429,6 +642,11 @@ document.getElementById("logout").onclick = async () => {
 };
 
 phoneSel.onchange = loadModels;
-welcome();
+// Open the chat named in the address (#id), so a refresh keeps your place.
+const fromAddress = location.hash.slice(1);
+if (/^[0-9a-f]{16}$/.test(fromAddress)) openChat(fromAddress);
+else welcome();
+loadChats();
+loadMemory();
 loadPhones();
 setInterval(() => { if (!controller) loadPhones(); }, 30000);

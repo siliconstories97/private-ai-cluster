@@ -18,9 +18,27 @@
   </symbol>
 </svg>
 
+<div class="layout">
+<!-- Saved chats. A fixed column on wide screens, a slide-in panel on phones and iPads. -->
+<aside class="side" id="side" aria-label="Saved chats">
+  <div class="side-head">
+    <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><span>Guru</span></div>
+  </div>
+  <button class="new-chat" id="new-chat" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    New chat
+  </button>
+  <div class="side-label">Chats</div>
+  <nav class="chat-list" id="chat-list"></nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><span>Guru</span></div>
+    <button class="icon-btn" id="menu" type="button" title="Chats" aria-label="Show saved chats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+    <div class="brand top-brand"><div class="logo"><svg><use href="#i-logo"/></svg></div><span>Guru</span></div>
     <div class="spacer"></div>
     <label class="pill" title="Which phone answers">
       <span class="dot" id="phone-dot"></span>
@@ -52,6 +70,7 @@
     <div class="hint">Runs on your own phone. Nothing leaves your home network.</div>
   </div>
 </div>
+</div>
 
 <dialog id="sheet">
   <form method="dialog" class="sheet">
@@ -79,6 +98,15 @@
         <label><input type="radio" name="theme" value="light"> Light</label>
         <label><input type="radio" name="theme" value="dark"> Dark</label>
       </div>
+    </fieldset>
+    <fieldset>
+      <legend>Memory</legend>
+      <ul class="memory" id="memory-list"></ul>
+      <div class="memory-add">
+        <input id="memory-input" maxlength="300" placeholder="Something Guru should always remember">
+        <button type="button" id="memory-add">Add</button>
+      </div>
+      <p class="note">Guru reads this list at the start of every chat, on every device. Tap "Remember" under one of your messages to add it here.</p>
     </fieldset>
     <div class="actions">
       <button type="button" id="logout">Log out</button>
