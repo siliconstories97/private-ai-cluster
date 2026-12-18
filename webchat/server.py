@@ -77,6 +77,8 @@ STATIC_FILES = {
     "/markdown.js": "text/javascript; charset=utf-8",
     "/theme.js": "text/javascript; charset=utf-8",
     "/style.css": "text/css; charset=utf-8",
+    "/icon.svg": "image/svg+xml",
+    "/apple-touch-icon.png": "image/png",
 }
 
 SESSION_HOURS = 12
