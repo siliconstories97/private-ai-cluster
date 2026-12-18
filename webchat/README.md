@@ -38,7 +38,7 @@ Why it is built this way:
 | `server.py` | The web server. Checks the password and passes chats to Ollama. |
 | `store.py` | Saves chats and the Memory list as files on the Pi. |
 | `set_password.py` | Sets or changes the chat password. |
-| `static/` | The login and chat pages: `chat.html`, `app.js` (chat logic), `markdown.js` (formats answers), `style.css` (look, light and dark), `theme.js` (remembers your theme). |
+| `static/` | The login and chat pages: `chat.html`, `app.js` (chat logic), `markdown.js` (formats answers), `style.css` (look, light and dark), `theme.js` (remembers your theme), `icon.svg` and `apple-touch-icon.png` (the house logo for the browser tab and the iPad home screen). |
 
 ## First-time setup
 

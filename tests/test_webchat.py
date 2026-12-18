@@ -382,6 +382,25 @@ class ServerTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.api("GET", path)[0], 404)
 
+    def test_house_icon_is_served_and_linked(self):
+        # The browser tab icon and the iPad/iPhone home-screen icon load
+        # before anyone logs in, so they need no cookie.
+        for path, ctype, start in (("/icon.svg", "image/svg+xml", b"<svg"),
+                                   ("/apple-touch-icon.png", "image/png", b"\x89PNG")):
+            with self.subTest(path=path):
+                status, body, headers = self.request("GET", path)
+                self.assertEqual((status, headers["Content-Type"]), (200, ctype))
+                self.assertTrue(body.startswith(start))
+        # Both pages point to the icons and use the house, not the old sparkles.
+        old_sparkle = b"M12 3l1.9 4.6"
+        for page, cookie in (("/login", None), ("/", self.cookie)):
+            with self.subTest(page=page):
+                body = self.request("GET", page, cookie=cookie)[1]
+                self.assertIn(b'rel="icon" href="/icon.svg"', body)
+                self.assertIn(b'rel="apple-touch-icon"', body)
+                self.assertIn(b"M3 11 12 3.5 21 11", body)  # the roof
+                self.assertNotIn(old_sparkle, body)
+
     def test_models_come_from_the_phone(self):
         status, body, _ = self.api("GET", "/api/models")
         self.assertEqual(status, 200)
