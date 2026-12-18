@@ -24,6 +24,7 @@ then come back for the next one.
 | 7 | [From one phone to several](07-many-phones.md) | Labels, one list of phones, ports per phone, systemd templates, health checks |
 | 8 | [Living with real devices](08-real-devices.md) | Reading errors, finding the phone's IP, Android stopping Termux, RAM and CPU, why no GPU |
 | 9 | [Memory, and fitting a bigger model](09-memory-and-bigger-models.md) | Why 8 GB isn't 8 GB, quantization, the KV cache, root vs ADB, why pure Linux is hard |
+| 10 | [Automatic checks](10-automatic-checks.md) | Linters, tests, stand-ins for real devices, git hooks, GitHub Actions (CI) |
 
 The [learning log](learning-log.md) has a short "what you learned" note for
 each piece of work done in this project.
@@ -31,8 +32,9 @@ each piece of work done in this project.
 **Where the step-by-step guides are:** the *how* guides sit next door, in
 `docs/guides/`: [ssh-keys-only.md](../guides/ssh-keys-only.md),
 [auto-start.md](../guides/auto-start.md),
-[many-phones.md](../guides/many-phones.md) and
-[max-ram.md](../guides/max-ram.md), plus
+[many-phones.md](../guides/many-phones.md),
+[max-ram.md](../guides/max-ram.md) and
+[automatic-checks.md](../guides/automatic-checks.md), plus
 [webchat/README.md](../../webchat/README.md) for the chat page. This folder
 is the only place for the *why*.
 
@@ -62,3 +64,4 @@ is the only place for the *why*.
 | API | A way for programs to talk to a program, by sending it requests |
 | JSON | A text format for data, with `{"name": "value"}` pairs |
 | Cluster / node | A team of computers working together / one computer in it |
+| CI | Continuous integration: checks that run by themselves on every change |

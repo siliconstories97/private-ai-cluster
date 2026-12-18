@@ -1,0 +1,53 @@
+# GitHub Actions: runs scripts/check.sh on GitHub's computers for every pull
+# request and every push to main, and shows a green tick or a red cross.
+# Free for this repo (private repos get 2,000 minutes a month; this takes
+# about one minute). See docs/learn/10-automatic-checks.md.
+name: Checks
+
+on:
+  pull_request:          # every pull request, and every new push to one
+  push:
+    branches: [main]     # and main itself, after a merge
+  workflow_dispatch:     # plus a "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read         # it only reads the code; it can't change anything
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code, with its whole history (for the secrets scan)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Python 3.13 (the version on the Pi)
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install Node.js (for markdownlint and node --check)
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install shellcheck and actionlint (pinned versions)
+        run: pip install shellcheck-py==0.12.0.1 actionlint-py==1.7.12.25
+
+      - name: Install gitleaks (pinned version, checked against its checksum)
+        env:
+          VERSION: "8.30.1"
+          SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          curl -sSfLo /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  /tmp/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Run all checks
+        run: ./scripts/check.sh
+        env:
+          CHECK_STRICT: "1"   # a missing tool is a failure here, not a skip

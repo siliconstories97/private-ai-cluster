@@ -6,7 +6,7 @@ chat with the model on one of your phones. Answers appear word by word as
 they are made. With several phones, a menu at the top picks the phone, with a
 green dot for phones that answer and a red dot for phones that are down.
 
-```
+```text
 browser ──(home Wi-Fi, port 8080, password)──▶ Pi: webchat/server.py
                                                 │
                                  ┌──────────────┼──────────────┐
@@ -22,6 +22,7 @@ label, and the server looks up its port in that list, so nobody can make the
 server connect anywhere else.
 
 Why it is built this way:
+
 - **Ollama stays hidden.** Only the Pi talks to Ollama, through the SSH tunnel
   you already use. We still never set `OLLAMA_HOST=0.0.0.0`.
 - **Nothing to install.** It uses only Python, which the Pi already has.
@@ -44,17 +45,21 @@ Why it is built this way:
 Do these one at a time, and check you see what is described.
 
 **1. Pi: get the new files.**
+
 ```bash
 cd ~/projects/private-ai-cluster
 git pull
 ls webchat
 ```
+
 You should see `README.md  server.py  set_password.py  static`.
 
 **2. Pi: choose a password.**
+
 ```bash
 python3 webchat/set_password.py
 ```
+
 It asks twice; typing is hidden. Use at least 10 characters, different from
 your phone or SSH password. You should see `Password saved (as a hash) in ...`.
 
@@ -62,15 +67,18 @@ your phone or SSH password. You should see `Password saved (as a hash) in ...`.
 running in Termux. Pi: if you installed the tunnel service from
 `docs/guides/auto-start.md`, run `ai-status` and check each phone says `UP`.
 Otherwise open one by hand in terminal 1 and leave that window open:
+
 ```bash
 ssh -N -L 11434:localhost:11434 NAME
 ```
 
 **4. Pi, terminal 2: start the chat page.**
+
 ```bash
 cd ~/projects/private-ai-cluster
 python3 webchat/server.py
 ```
+
 You should see `Chat page running on port 8080.` and one line per phone, such
 as `Phone node1: Ollama at http://127.0.0.1:11434`.
 Leave it running. Each visit prints one short line here.
@@ -79,9 +87,11 @@ If the page was already running before you pulled new files, stop it with
 `Ctrl+C` and start it again, then reload the page in the browser.
 
 **5. Find the Pi's address.** Pi, terminal 3:
+
 ```bash
 hostname -I
 ```
+
 The first number, for example `192.168.1.50`, is the Pi's Wi-Fi address.
 
 **6. Open the page.** On any device on the same Wi-Fi, open
@@ -122,17 +132,21 @@ that you already set a password.
 
 1. **Pi:** stop the page if it is running by hand (`Ctrl+C` in its terminal).
 2. **Pi:** copy the service file into your user's systemd folder.
+
    ```bash
    mkdir -p ~/.config/systemd/user
    cp scripts/pi/webchat.service ~/.config/systemd/user/
    systemctl --user daemon-reload
    ```
+
    You should see no output.
 3. **Pi:** turn it on now and at every boot, then check it.
+
    ```bash
    systemctl --user enable --now webchat
    systemctl --user status webchat
    ```
+
    You should see `active (running)` in green. Press `q` to leave.
 4. **iPad or phone:** open `http://PI_IP:8080` again. The login page should appear.
 

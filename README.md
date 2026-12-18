@@ -64,6 +64,7 @@ spread across phones, a nightly backup) are listed in the tracker, sheet
 | [`webchat/`](webchat/README.md) | Guru, the chat page on the Pi ([concepts](docs/learn/06-web-chat.md), [code walkthrough](docs/learn/06b-web-chat-code.md)) |
 | [`scripts/phone/`](scripts/phone/) | Phone scripts: boot script, turn password login off or on |
 | [`scripts/pi/`](scripts/pi/) | Pi scripts and services: `ai-tunnel`, `ai-status`, SSH key setup, systemd units |
+| [`scripts/check.sh`](scripts/check.sh) | Automatic checks, also run by GitHub on every pull request ([guide](docs/guides/automatic-checks.md)); tests are in [`tests/`](tests/) |
 | `private_ai_cluster_tracker.xlsx` | Task tracker snapshot (sheet "Plan") |
 
 On the Pi the project lives in `~/projects/private-ai-cluster`.

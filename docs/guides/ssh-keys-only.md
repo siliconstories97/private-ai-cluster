@@ -58,7 +58,7 @@ What happens, in order:
 
 **You should see, at the end:**
 
-```
+```text
 Key login works on NAME
 SUCCESS. You can now type 'ssh NAME' with no password.
 [5/5] Adding 'NAME' to /home/ironpi/.config/private-ai/phones.conf with Pi port 11434
@@ -101,7 +101,7 @@ What the script does:
 
 **You should see, at the end:**
 
-```
+```text
 passwordauthentication no
 pubkeyauthentication yes
 kbdinteractiveauthentication no

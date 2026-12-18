@@ -26,23 +26,29 @@ Do the parts in order and check each step before the next.
 Run these in Termux on the phone (or over SSH from the Pi).
 
 1. **Phone:** make the folder Termux:Boot reads from.
+
    ```bash
    mkdir -p ~/.termux/boot
    ```
+
    You should see no output.
 2. **Phone:** create the script. Open the editor with `nano ~/.termux/boot/start-ai-server`, paste the contents of `scripts/phone/start-ai-server` from this repo, then save with Ctrl+O, Enter, and exit with Ctrl+X.
    (Or, from the Pi in this folder: `scp scripts/phone/start-ai-server NAME:.termux/boot/`.)
 3. **Phone:** let it run as a program.
+
    ```bash
    chmod +x ~/.termux/boot/start-ai-server
    ```
+
    You should see no output.
 4. **Phone:** test it without rebooting. If `ollama serve` is already running in another session, stop it first with Ctrl+C there.
+
    ```bash
    ~/.termux/boot/start-ai-server
    cat ~/ai-server-boot.log
    pgrep -a ollama
    ```
+
    You should see lines like `boot script started` and `ollama serve started`, and `pgrep` should print a line containing `ollama serve`. Ollama's own messages go to `~/ollama.log`.
 
 ## Part 3: Pi, install the tunnel service
@@ -50,33 +56,43 @@ Run these in Termux on the phone (or over SSH from the Pi).
 Run these in a terminal on the Pi, in `~/projects/private-ai-cluster`.
 
 1. **Pi:** install autossh, a helper that restarts SSH when the connection drops.
+
    ```bash
    sudo apt install autossh
    ```
+
    You should see it download and install, ending with no error.
 2. **Pi:** test the phone's name once by hand. This also makes sure the phone's fingerprint is stored, which the service needs because it cannot answer the "Are you sure?" question.
+
    ```bash
    ssh NAME echo ok
    ```
+
    You should see `ok`, with no password prompt. If it asks for a password, key login is not set up yet: stop here.
 3. **Pi:** close any tunnel you opened by hand (Ctrl+C in that terminal), because the service needs that port.
 4. **Pi:** install the tunnel script, the status command and the template service, then tell systemd about them. This is done once, however many phones you have.
+
    ```bash
    sudo install -m 755 scripts/pi/ai-tunnel scripts/pi/ai-status /usr/local/bin/
    sudo cp scripts/pi/ai-tunnel@.service /etc/systemd/system/
    sudo systemctl daemon-reload
    ```
+
    You should see no output.
 5. **Pi:** turn on this phone's tunnel now, and at every boot.
+
    ```bash
    sudo systemctl enable --now ai-tunnel@NAME
    systemctl status ai-tunnel@NAME
    ```
+
    You should see `active (running)` in green, and a log line like `Tunnel for node1: Pi 127.0.0.1:11434 -> node1 localhost:11434`. Press `q` to leave the status view.
 6. **Pi:** check every phone answers through its tunnel.
+
    ```bash
    ai-status
    ```
+
    You should see one line per phone with `active` and `UP`, for example `node1  11434  active  UP  0.21s  (1 models)`.
 
 The Pi port for each phone comes from `~/.config/private-ai/phones.conf`. To change one, edit the number there, then run `sudo systemctl restart ai-tunnel@NAME`.
@@ -114,12 +130,14 @@ brings the server back if it happens anyway.
 4. **Phone:** pull down the notifications. Termux's notification should say the wake lock is held. If not, run `termux-wake-lock` in Termux.
 5. **Phone:** keep it on the charger. Android is gentler with apps while charging.
 6. **Phone, watchdog:** install the **Termux:API** app from F-Droid, then in Termux:
+
    ```bash
    pkg install termux-api
    termux-job-scheduler --job-id 1 --period-ms 900000 --persisted true \
      --script ~/.termux/boot/start-ai-server
    termux-job-scheduler --pending
    ```
+
    This asks Android itself to run the start script every 15 minutes (the shortest period Android allows), even after Termux was closed, and to keep the schedule after a reboot. The script only starts what is not running, so running it often is safe. The last command should list job 1.
 
 Big answers use a lot of memory, which also makes Android close apps. If it keeps happening during long chats, use `gemma3:1b` rather than `gemma3:4b`.
