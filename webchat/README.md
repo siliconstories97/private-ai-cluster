@@ -153,7 +153,8 @@ that you already set a password.
 4. **iPad or phone:** open `http://PI_IP:8080` again (`https://` once HTTPS is
    on). The login page should appear.
 
-Its messages go to the log: `journalctl --user -u webchat -n 30`. After a
+Its newest messages show with `systemctl --user status webchat --no-pager -n 30`
+(on our Pi, `journalctl --user` finds no saved log for user services). After a
 `git pull` that changes the page, run `systemctl --user restart webchat`.
 To undo: `systemctl --user disable --now webchat`, then
 `rm ~/.config/systemd/user/webchat.service`.
