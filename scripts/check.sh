@@ -104,11 +104,15 @@ check_systemd() {
   # systemd-analyze verify reads a unit file the way systemd would. It also
   # checks that the program in ExecStart= exists. On a test computer
   # /usr/local/bin/ai-tunnel isn't installed (the guide copies it there from
-  # scripts/pi/), so only that one message is ignored.
+  # scripts/pi/), so only that one message is ignored. systemd also reads
+  # the computer's own units (under /usr/lib, /etc or /run/systemd), and
+  # their warnings are about that computer, not our files, so they are
+  # dropped too.
   local f out ok=0
   for f in "$@"; do
     out="$(systemd-analyze verify "$f" 2>&1 \
-      | grep -vE 'Command /usr/local/bin/ai-tunnel is not executable')"
+      | grep -vE 'Command /usr/local/bin/ai-tunnel is not executable' \
+      | grep -vE '^/(usr/lib|lib|etc|run)/systemd/')"
     if [ -n "$out" ]; then echo "$out"; ok=1; else echo "$f is valid."; fi
   done
   return "$ok"
