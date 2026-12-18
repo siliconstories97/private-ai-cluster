@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Where do your words go?</title>
+  <desc id="d">Two pictures side by side. Left, most AI apps: your words leave your home and travel to a company's computers far away. Right, this project: your words go round inside your home and never leave it, and it even works with the internet switched off.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .h { font-size: 22px; font-weight: 700; }
+    .body { font-size: 16px; fill: #cbd5e1; }
+    .small { font-size: 13px; fill: #94a3b8; }
+    .out { animation: out 3s linear infinite; }
+    @keyframes out { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(190px, -60px); opacity: 0; } }
+    .spin { animation: spin 4s linear infinite; transform-origin: 675px 205px; transform-box: view-box; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .out, .spin { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="400" rx="24" fill="url(#bg)"/>
+
+  <!-- left: most AI apps -->
+  <rect x="24" y="24" width="414" height="352" rx="18" fill="#f87171" fill-opacity="0.06" stroke="#f87171" stroke-opacity="0.5" stroke-width="2"/>
+  <text x="231" y="62" text-anchor="middle" class="h">Most AI apps</text>
+  <!-- small house -->
+  <g stroke="#fbbf24" stroke-width="3" fill="none" stroke-linejoin="round">
+    <polygon points="70,200 125,160 180,200"/>
+    <rect x="80" y="200" width="90" height="70"/>
+  </g>
+  <rect x="117" y="222" width="16" height="28" rx="3" fill="#0b1220" stroke="#fbbf24" stroke-width="2.5"/>
+  <text x="125" y="296" text-anchor="middle" class="small">your home</text>
+  <!-- the long trip -->
+  <path d="M180,200 Q260,120 360,140" fill="none" stroke="#f87171" stroke-width="3" stroke-dasharray="6 8"/>
+  <circle cx="180" cy="200" r="7" fill="#f87171" class="out"/>
+  <!-- far-away cloud with servers -->
+  <path d="M322,160 a16,16 0 0 1 4,-31 a22,22 0 0 1 42,-5 a15,15 0 0 1 16,15 a14,14 0 0 1 -2,21 z" fill="#f87171" fill-opacity="0.12" stroke="#f87171" stroke-width="3"/>
+  <text x="345" y="186" text-anchor="middle" class="small">a company's computers,</text>
+  <text x="345" y="203" text-anchor="middle" class="small">maybe in another country</text>
+  <text x="231" y="334" text-anchor="middle" class="body">Your words leave home and are</text>
+  <text x="231" y="356" text-anchor="middle" class="body">stored by someone else.</text>
+
+  <!-- right: this project -->
+  <rect x="462" y="24" width="414" height="352" rx="18" fill="#4ade80" fill-opacity="0.06" stroke="#4ade80" stroke-opacity="0.5" stroke-width="2"/>
+  <text x="669" y="62" text-anchor="middle" class="h">This project</text>
+  <g stroke="#fbbf24" stroke-width="3" fill="none" stroke-linejoin="round">
+    <polygon points="555,160 675,95 795,160"/>
+    <rect x="575" y="160" width="200" height="110"/>
+  </g>
+  <!-- inside: device, Pi, phone with a loop -->
+  <circle cx="675" cy="205" r="44" fill="none" stroke="#4ade80" stroke-opacity="0.35" stroke-width="2"/>
+  <g class="spin"><circle cx="675" cy="161" r="6" fill="#4ade80"/></g>
+  <rect x="598" y="190" width="18" height="30" rx="3" fill="#0b1220" stroke="#fbbf24" stroke-width="2.5"/>
+  <rect x="658" y="232" width="34" height="24" rx="4" fill="#14532d" stroke="#4ade80" stroke-width="2.5"/>
+  <rect x="734" y="186" width="20" height="36" rx="4" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2.5"/>
+  <text x="675" y="296" text-anchor="middle" class="small">your home</text>
+  <text x="669" y="334" text-anchor="middle" class="body">Your words never leave home. It even</text>
+  <text x="669" y="356" text-anchor="middle" class="body">works with the internet switched off.</text>
+</svg>

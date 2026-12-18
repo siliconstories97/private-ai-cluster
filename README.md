@@ -9,17 +9,67 @@ house, and nothing runs in the cloud.
 This is also a learning project: every piece comes with a plain-words
 explanation and a "try it yourself" exercise in [`docs/learn/`](docs/learn/).
 
-## How it fits together
+<p align="center">
+  <img src="docs/assets/readme/hero.svg" width="100%" alt="A house. Inside it: your phone, iPad or laptop on the left, a Raspberry Pi in the middle, and spare phones on the right that run the AI. A question travels from you to the Pi, through a locked tunnel to a phone, and the answer comes back. A crossed-out cloud outside: nothing goes to the cloud.">
+</p>
 
-```text
- phone / iPad / laptop
-        │  home Wi-Fi, port 8080, password
-        ▼
- Raspberry Pi ── Guru chat page (webchat/server.py), ai-status
-        │  one SSH tunnel per phone (keys only)
-        ├──▶ node1  OnePlus Nord 2 · Termux · Ollama  (Pi port 11434)
-        ├──▶ node2  spare phone (planned)             (Pi port 11435)
-        └──▶ node3  spare phone (planned)             (Pi port 11436)
+## The idea in one minute
+
+Most AI chat apps send what you type to a big company's computers. This
+project does the opposite: it turns **old phones you already own** into a
+small AI that lives **inside your home**. You chat with it from your own
+phone, iPad or laptop, like any chat app, but your words never leave the
+house.
+
+<p align="center">
+  <img src="docs/assets/readme/idea.svg" width="100%" alt="Think of it like a restaurant in your own house. You are the guest who orders on your phone or iPad. The Raspberry Pi is the waiter: it checks your password and takes the order to the kitchen. The phones are the kitchen: the AI model cooks the answer and sends it back. The kitchen door is locked and only the waiter has the key.">
+</p>
+
+| In the picture | In real life | Its job |
+| --- | --- | --- |
+| 🧑 The guest | You, on a phone, iPad or laptop | Ask a question in **Guru**, the chat page |
+| 🛎️ The waiter | A Raspberry Pi, a credit-card-sized computer | Checks your password and carries questions and answers |
+| 🧑‍🍳 The kitchen | Spare phones in a drawer, each running an AI model | Think up the answer |
+| 🔒 The locked door | An SSH tunnel, opened only with a secret key | Keeps everyone else out of the kitchen |
+
+## Follow one question from start to finish
+
+<p align="center">
+  <img src="docs/assets/readme/journey.svg" width="80%" alt="Five steps. 1, you ask in Guru. 2, the Raspberry Pi checks your password. 3, the question travels through a locked, scrambled tunnel. 4, a phone's AI model writes the answer. 5, the answer appears word by word and never left your home.">
+</p>
+
+1. **You ask.** You type a question in Guru on your phone, iPad or laptop.
+2. **The Pi checks it's you.** Guru only opens with your password.
+3. **It travels through a locked tunnel.** The question is scrambled
+   (encrypted) on its way to the phone, so nobody on the Wi-Fi can read it.
+4. **A phone thinks.** The AI model on the phone writes the answer.
+5. **The answer appears, word by word**, back the same way.
+
+## Why it is private
+
+<p align="center">
+  <img src="docs/assets/readme/privacy.svg" width="100%" alt="Left, most AI apps: your words leave home and go to a company's computers far away. Right, this project: your words go round inside your home and never leave it, and it works even with the internet switched off.">
+</p>
+
+## How it stays safe
+
+<p align="center">
+  <img src="docs/assets/readme/locks.svg" width="100%" alt="Lock 1: a password on Guru. Lock 2: a secret key instead of a password, held only by the Pi. Lock 3: the AI never listens on the Wi-Fi; only the tunnel reaches it.">
+</p>
+
+<details>
+<summary><b>For the technically curious: how the pieces connect</b></summary>
+
+```mermaid
+flowchart LR
+    you["📱 phone / iPad / laptop"] -- "home Wi-Fi, port 8080, password" --> guru
+    subgraph pi["Raspberry Pi"]
+        guru["Guru chat page<br/>webchat/server.py"]
+        status["ai-status"]
+    end
+    guru == "SSH tunnel, keys only<br/>Pi port 11434" ==> n1["node1<br/>OnePlus Nord 2<br/>Termux + Ollama"]
+    guru -. "Pi port 11435 (planned)" .-> n2["node2<br/>spare phone"]
+    guru -. "Pi port 11436 (planned)" .-> n3["node3<br/>spare phone"]
 ```
 
 - **Ollama has no password**, so it only listens inside each phone. The Pi
@@ -29,6 +79,11 @@ explanation and a "try it yourself" exercise in [`docs/learn/`](docs/learn/).
   a phone boots, a watchdog restarts them if Android closes Termux, and
   systemd services on the Pi bring back the tunnels (`ai-tunnel@NAME`) and
   the chat page after a reboot.
+
+The full story, one idea per chapter, is in
+[the big picture](docs/learn/01-big-picture.md).
+
+</details>
 
 ## What works today
 

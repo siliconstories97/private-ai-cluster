@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="900" height="470" role="img" aria-labelledby="t d">
+  <title id="t">Think of it like a restaurant in your own house</title>
+  <desc id="d">Three cards. You are the guest who orders on your phone or iPad. The Raspberry Pi is the waiter: it checks your password and carries the order to the kitchen. The phones are the kitchen: the AI model cooks up the answer and sends it back. The kitchen has a locked staff-only door, and nothing is ordered from outside.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .h { font-size: 26px; font-weight: 700; }
+    .role { font-size: 24px; font-weight: 700; }
+    .dev { font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+    .body { font-size: 16px; fill: #cbd5e1; }
+    .arrow { animation: nudge 1.6s ease-in-out infinite; }
+    .arrow2 { animation: nudge 1.6s ease-in-out 0.4s infinite; }
+    @keyframes nudge { 0%, 100% { transform: translateX(-4px); opacity: 0.5; } 50% { transform: translateX(4px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .arrow, .arrow2 { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="470" rx="24" fill="url(#bg)"/>
+  <text x="450" y="52" text-anchor="middle" class="h">Think of it like a restaurant in your own house</text>
+
+  <!-- card 1: you, the guest -->
+  <g>
+    <rect x="30" y="85" width="240" height="290" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="2"/>
+    <text x="150" y="118" text-anchor="middle" class="dev" style="fill:#fbbf24">YOU</text>
+    <!-- a person holding a phone -->
+    <circle cx="150" cy="158" r="18" fill="none" stroke="#fbbf24" stroke-width="3"/>
+    <path d="M112,222 a38,34 0 0 1 76,0" fill="none" stroke="#fbbf24" stroke-width="3"/>
+    <rect x="166" y="186" width="16" height="28" rx="3" fill="#0b1220" stroke="#fbbf24" stroke-width="2.5"/>
+    <text x="150" y="262" text-anchor="middle" class="role">The guest</text>
+    <text x="150" y="294" text-anchor="middle" class="body">You sit at the table and</text>
+    <text x="150" y="316" text-anchor="middle" class="body">ask for something, on</text>
+    <text x="150" y="338" text-anchor="middle" class="body">your phone or iPad.</text>
+  </g>
+
+  <g class="arrow"><path d="M282,230 l22,0 m-9,-9 l9,9 l-9,9" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+  <!-- card 2: the Pi, the waiter -->
+  <g>
+    <rect x="330" y="85" width="240" height="290" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#4ade80" stroke-opacity="0.6" stroke-width="2"/>
+    <text x="450" y="118" text-anchor="middle" class="dev" style="fill:#4ade80">RASPBERRY PI</text>
+    <!-- a serving tray with a dome -->
+    <path d="M404,200 a46,40 0 0 1 92,0 z" fill="#14532d" stroke="#4ade80" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="450" cy="154" r="5" fill="#4ade80"/>
+    <line x1="394" y1="206" x2="506" y2="206" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+    <text x="450" y="262" text-anchor="middle" class="role">The waiter</text>
+    <text x="450" y="294" text-anchor="middle" class="body">Checks it is really you</text>
+    <text x="450" y="316" text-anchor="middle" class="body">(your password), then takes</text>
+    <text x="450" y="338" text-anchor="middle" class="body">your order to the kitchen.</text>
+  </g>
+
+  <g class="arrow2"><path d="M582,230 l22,0 m-9,-9 l9,9 l-9,9" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+  <!-- card 3: the phones, the kitchen -->
+  <g>
+    <rect x="630" y="85" width="240" height="290" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="2"/>
+    <text x="750" y="118" text-anchor="middle" class="dev" style="fill:#a78bfa">SPARE PHONES</text>
+    <!-- a phone wearing a chef's hat -->
+    <path d="M728,170 a12,12 0 0 1 6,-22 a16,16 0 0 1 32,0 a12,12 0 0 1 6,22 z" fill="#f8fafc" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="730" y="170" width="40" height="8" fill="#f8fafc" stroke="#a78bfa" stroke-width="2.5"/>
+    <rect x="726" y="180" width="48" height="50" rx="7" fill="#1e1b4b" stroke="#a78bfa" stroke-width="3"/>
+    <circle cx="742" cy="200" r="3" fill="#c4b5fd"/><circle cx="758" cy="200" r="3" fill="#c4b5fd"/>
+    <path d="M741,213 q9,7 18,0" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="750" y="262" text-anchor="middle" class="role">The kitchen</text>
+    <text x="750" y="294" text-anchor="middle" class="body">The AI model on a phone</text>
+    <text x="750" y="316" text-anchor="middle" class="body">"cooks" the answer and</text>
+    <text x="750" y="338" text-anchor="middle" class="body">sends it back to you.</text>
+  </g>
+
+  <!-- the punchline -->
+  <rect x="30" y="398" width="840" height="50" rx="14" fill="#a78bfa" fill-opacity="0.12"/>
+  <g transform="translate(62 423)">
+    <rect x="-9" y="-3" width="18" height="14" rx="3" fill="#a78bfa"/>
+    <path d="M-5,-3 v-5 a5,5 0 0 1 10,0 v5" fill="none" stroke="#a78bfa" stroke-width="2.5"/>
+  </g>
+  <text x="86" y="429" class="body" style="fill:#e2e8f0">The kitchen door is locked and only the waiter has the key. No food comes from outside.</text>
+</svg>

@@ -3,6 +3,34 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 19 Dec 2026: a visual README anyone can follow
+
+- **Concept:** GitHub shows a README as a *sanitised* page: it removes
+  `<script>`, `<style>` and anything interactive, so a README can't be a
+  live website. What it does keep are *pictures*. An *SVG* picture is a
+  text file of shapes and words (`<circle>`, `<text>`) that the browser
+  draws, sharp at any size, and it may carry its own CSS *animation*. So
+  the "high-end website" look on GitHub is really animated SVG pictures,
+  plus Mermaid diagrams (text that GitHub turns into a chart) and
+  `<details>` sections that fold away. Also a writing lesson: explain with
+  an *analogy* first (a restaurant: guest, waiter, kitchen, locked door),
+  then the real names.
+- **How we built it:** five hand-written SVGs in `docs/assets/readme/`
+  (the house, the restaurant, a question's journey, home versus cloud,
+  three locks). Each has a `<title>` and `<desc>` for screen readers, an
+  `alt` text in the README, and stops moving for people who ask their
+  device to reduce motion (`prefers-reduced-motion`). A new check,
+  `scripts/checks/check_svg.py`, makes sure every SVG is valid, has a
+  title, runs no code and loads nothing from the internet; `check_links.py`
+  now also checks `<img src="...">` paths. Tests in
+  `tests/test_doc_checks.py`.
+- **Try it yourself:** open `docs/assets/readme/locks.svg` in a text editor
+  on the Pi, change `LOCK 1` to `LOCK ONE`, and open the file in the
+  browser to see your change. Then find `animation: click 4s` and make it
+  `1s`: the locks now click four times faster. Run `./scripts/check.sh`
+  to see the svg check pass, then `git checkout docs/assets/readme/locks.svg`
+  to undo.
+
 ## 18 Dec 2026: F1 for real, HTTPS at home and Tailscale for away
 
 - **Concept:** *HTTPS* is HTTP inside an encrypted *TLS* tunnel. The server
