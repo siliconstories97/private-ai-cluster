@@ -61,7 +61,8 @@ spread across phones, a nightly backup) are listed in the tracker, sheet
 | [`docs/guides/many-phones.md`](docs/guides/many-phones.md) | Run several phones as AI servers: labels, one tunnel per phone, `ai-status` |
 | [`docs/guides/ssh-keys-only.md`](docs/guides/ssh-keys-only.md) | Log in to the phone with a key only, no password |
 | [`docs/guides/max-ram.md`](docs/guides/max-ram.md) | How to free RAM on the phone for bigger models |
-| [`docs/guides/tailscale.md`](docs/guides/tailscale.md) | Reach the chat safely over Tailscale, keeping the home Wi-Fi out (security fix F1) |
+| [`docs/guides/https-at-home.md`](docs/guides/https-at-home.md) | Serve the chat as `https://` with a home certificate, so the Wi-Fi can't read it (security fix F1) |
+| [`docs/guides/tailscale.md`](docs/guides/tailscale.md) | Reach the chat away from home over Tailscale, with no router port opened |
 | [`webchat/`](webchat/README.md) | Guru, the chat page on the Pi ([concepts](docs/learn/06-web-chat.md), [code walkthrough](docs/learn/06b-web-chat-code.md)) |
 | [`scripts/phone/`](scripts/phone/) | Phone scripts: boot script, turn password login off or on |
 | [`scripts/pi/`](scripts/pi/) | Pi scripts and services: `ai-tunnel`, `ai-status`, SSH key setup, systemd units |

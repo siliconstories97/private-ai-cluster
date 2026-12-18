@@ -4,12 +4,13 @@ _Written 18 December 2026. A friendly, first security review of the whole
 setup — the web chat, the scripts, SSH and the design — done the way a
 "red team" would, but on our own devices only._
 
-This chapter has three parts:
+This chapter has four parts:
 
 1. **The concepts** — how to think like an attacker, in plain words.
 2. **The findings** — what I tried, what held, and the few gaps, each with a
    severity, how someone would abuse it, a safe demo where possible, and the fix.
 3. **Try it yourself** — run the same safe tests on your own laptop.
+4. **How the F1 fix works** — HTTPS, certificates and our own home CA.
 
 Nothing here was run against the live Pi or phone. Everything was tested
 against a throwaway copy of the chat server talking to the fake Ollama in
@@ -106,10 +107,19 @@ a _single_ untrusted device on the LAN (a guest, a hacked gadget) is enough.
 - Or a **self-signed certificate** on the Python server (more fiddly, browser
   warnings).
 
-**What we chose (18 Dec 2026):** Tailscale-only. Step-by-step in
-[docs/guides/tailscale.md](../guides/tailscale.md). As a safety net, the server
-now prints a loud warning at start-up whenever it is bound to `0.0.0.0`, so an
-open-to-the-LAN setup can't pass unnoticed.
+**What we chose (18 Dec 2026): HTTPS at home, Tailscale for away.** First we
+picked Tailscale-only, then noticed it would break a key promise of the
+project: the chat should work with the router on but **no internet**, and
+Tailscale needs the internet to connect devices reliably. So the Pi now serves
+the page as `https://` itself, with a certificate from our own home CA, which
+works fully offline. Tailscale is only the way in from outside. Steps:
+[https-at-home.md](../guides/https-at-home.md) and
+[tailscale.md](../guides/tailscale.md). How it works: [Part 4](#part-4--how-the-f1-fix-works).
+As a safety net, the server prints a loud warning at start-up if it is open to
+the Wi-Fi over plain `http://`.
+
+The lesson: a security fix is a _trade-off_. Check it against everything the
+system has to keep doing, not only against the attack.
 
 ### 🟢 F2 (Low) — Logging out doesn't actually end the session
 
@@ -245,3 +255,85 @@ pkill -f "webchat/server.py"; pkill -f "fake_ollama.py 11500"; rm -rf /tmp/sec
 `Set-Cookie`, call `/api/logout`, then reuse that same cookie on `/api/memory`.
 You'll see it still returns `200` — the logout didn't really end the session.
 That's the bug, seen with your own eyes.
+
+---
+
+## Part 4 — How the F1 fix works
+
+### HTTPS in plain words
+
+HTTPS is ordinary HTTP sent through an encrypted tunnel called **TLS**. Before
+any page is sent, the browser and the Pi do a short _handshake_:
+
+1. The Pi shows its **certificate**: a small public file that says "I am
+   `192.168.1.50`", plus a matching secret **private key** that never leaves
+   the Pi.
+2. The browser checks that the certificate was signed by someone it trusts,
+   and that the address in it matches the address it typed.
+3. They agree on fresh secret keys, and from then on everything (password,
+   cookie, chats) is scrambled for anyone listening on the Wi-Fi.
+
+### Who signs the certificate? Our own "home CA"
+
+On the internet, companies called **certificate authorities (CAs)** sign
+certificates, and every phone ships with a list of CAs it trusts. They only
+sign for public names like `example.com`, never for `192.168.1.50`. So we make
+our own small CA on the Pi (`scripts/pi/make-chat-cert.sh`):
+
+- **`ca.key` / `ca.crt`**: the home CA. Each iPad or phone is told **once** to
+  trust `ca.crt`. Before you trust it, you compare its **fingerprint** (a
+  checksum) with the one the Pi printed, so nobody can slip you a fake one.
+- **`chat.key` / `chat.crt`**: the chat's certificate, signed by the home CA,
+  listing every address you use (Wi-Fi IP, Tailscale IP, `raspberrypi.local`).
+
+**Name constraints, a safety belt.** Trusting a CA is powerful: a device that
+trusts a CA believes _any_ certificate it signs. If someone stole `ca.key`,
+could they fake your bank? Not with ours. The home CA is created with **name
+constraints** that limit it to home addresses (private IPs like `192.168.x.x`,
+Tailscale's `100.64.x.x` to `100.127.x.x`, and `*.local`). We tested it: a
+`google.com` certificate signed with our CA key is refused with "permitted
+subtree violation". Keep `ca.key` secret anyway.
+
+### Why not just click "accept the warning" every time?
+
+A self-signed certificate without a trusted CA makes the browser warn each
+time. Clicking through teaches you to ignore warnings, and then a real attack
+looks exactly the same. Trusting the home CA once, after checking the
+fingerprint, means a warning is worth paying attention to again.
+
+### What changed in the code
+
+- `server.py` serves HTTPS when `CHAT_CERT` and `CHAT_KEY` are set. Only
+  TLS 1.2 or newer is allowed.
+- The encryption handshake runs in each visitor's own thread, so a visitor
+  who connects and then stalls can't freeze the page for everyone else.
+- The login cookie gets the **`Secure`** flag over HTTPS, so the browser never
+  sends it over plain `http://`.
+- `/ca.crt` serves the home CA's **public** certificate (never a key), so a
+  new device can fetch it.
+- `tests/test_webchat.py` runs the **whole server test suite twice**: once over
+  `http://` and once over `https://` with a freshly made home CA. It also
+  checks that an untrusting device gets a certificate error, that plain
+  `http://` is refused, and that the script refuses non-home addresses.
+
+### Try it yourself: watch encryption work
+
+On the Pi, after [https-at-home.md](../guides/https-at-home.md):
+
+```bash
+CA=~/.config/private-ai-chat/tls/ca.crt
+IP=$(hostname -I | awk '{print $1}')
+# 1. See the handshake: who signed the certificate, and which TLS version.
+curl -v --cacert "$CA" "https://$IP:8080/login" -o /dev/null 2>&1 | grep -E "SSL connection|issuer|subjectAltName"
+# 2. A device that doesn't trust the home CA gets an error, not your page.
+curl -s "https://$IP:8080/login" -o /dev/null || echo "refused: certificate not trusted"
+# 3. Look inside the home CA: its limits (name constraints) and fingerprint.
+openssl x509 -in "$CA" -noout -ext nameConstraints -fingerprint -sha256
+```
+
+**Bonus:** `sudo apt install tcpdump`, then
+`sudo tcpdump -i lo -A port 8080` in one terminal while you run
+`curl --cacert "$CA" "https://$IP:8080/login"` in another. (The Pi talking to
+its own address goes through `lo`, its internal "loopback" network.) Instead
+of readable HTML you'll see scrambled bytes. That's exactly what someone on the
+Wi-Fi would see.

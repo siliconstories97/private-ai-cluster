@@ -17,6 +17,7 @@ import hmac
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
 import threading
@@ -41,6 +42,15 @@ CONFIG_FILE = Path(
 
 LISTEN_HOST = os.environ.get("CHAT_HOST", "0.0.0.0")  # reachable on home Wi-Fi
 LISTEN_PORT = int(os.environ.get("CHAT_PORT", "8080"))
+# HTTPS: the certificate and its private key, made by scripts/pi/make-chat-cert.sh.
+# With both set, the page is served as https:// and nobody on the Wi-Fi can
+# read the password, the login cookie or the chats. CHAT_CA is the home
+# certificate authority's public certificate, offered at /ca.crt so each
+# iPad or phone can be told to trust it once. See docs/guides/https-at-home.md.
+CERT_FILE = os.environ.get("CHAT_CERT", "")
+KEY_FILE = os.environ.get("CHAT_KEY", "")
+CA_FILE = os.environ.get("CHAT_CA", "")
+TLS = bool(CERT_FILE)
 PHONES_CONF = Path(
     os.environ.get(
         "PHONES_CONF", Path.home() / ".config" / "private-ai" / "phones.conf"
@@ -69,6 +79,10 @@ STATIC_FILES = {
 }
 
 SESSION_HOURS = 12
+# HttpOnly: page scripts can't read the cookie. SameSite=Strict: other
+# websites can't make your browser send it. Secure (only with HTTPS): the
+# browser never sends it over plain, readable http://.
+COOKIE_FLAGS = "HttpOnly; SameSite=Strict" + ("; Secure" if TLS else "")
 MAX_BODY = 200_000  # bytes; a long chat history fits easily
 COOKIE = "chat_session"
 
@@ -297,6 +311,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(303, extra={"Location": "/login"})
         elif path == "/login":
             self.static_file("login.html", "text/html; charset=utf-8")
+        elif path == "/ca.crt" and CA_FILE:
+            # The home certificate authority's PUBLIC certificate (never its
+            # key), so a new device can download it and trust it once.
+            self.send(200, Path(CA_FILE).read_bytes(), "application/x-x509-ca-cert")
         elif path in STATIC_FILES:
             # Only these fixed files can be fetched, never any other path.
             self.static_file(path[1:], STATIC_FILES[path])
@@ -330,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/logout":
             self.send_json(
                 200, {"ok": True},
-                {"Set-Cookie": f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"},
+                {"Set-Cookie": f"{COOKIE}=; Path=/; Max-Age=0; {COOKIE_FLAGS}"},
             )
         elif path.startswith("/api/") and not self.logged_in():
             return self.send_json(401, {"error": "Please log in"})
@@ -378,10 +396,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(401, {"error": "Wrong password"})
         with FAILS_LOCK:
             FAILS.pop(ip, None)
-        cookie = (
-            f"{COOKIE}={make_token()}; Path=/; Max-Age={SESSION_HOURS * 3600}; "
-            "HttpOnly; SameSite=Strict"
-        )
+        cookie = f"{COOKIE}={make_token()}; Path=/; Max-Age={SESSION_HOURS * 3600}; {COOKIE_FLAGS}"
         self.send_json(200, {"ok": True}, {"Set-Cookie": cookie})
 
     def models(self, phone):
@@ -462,38 +477,74 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
 
 
-def bind_warning(host):
-    """A warning if the chat is bound to every network interface.
+def bind_warning(host, tls=False):
+    """A warning if the chat is open to the whole network without encryption.
 
-    Binding to 0.0.0.0 (or :: for IPv6) means every device on the home
-    Wi-Fi can reach the page, over plain HTTP, so the password and the login
-    cookie travel in the clear. The safe setup binds to the Pi's Tailscale
-    address instead (CHAT_HOST), so only devices on your own tailnet can
-    connect and the traffic is encrypted. See docs/guides/tailscale.md.
-    Returns the warning text, or "" when the bind address is already private.
+    Binding to 0.0.0.0 (or :: for IPv6) means every device on the home Wi-Fi
+    can reach the page. Over plain http:// they could also read the password
+    and the login cookie. With HTTPS (tls=True) that traffic is encrypted, so
+    there is nothing to warn about. Returns the warning text, or "".
     """
-    if host in ("0.0.0.0", "::"):
+    if host in ("0.0.0.0", "::") and not tls:
         return (
-            "WARNING: the chat is bound to every network interface "
-            f"(CHAT_HOST={host}), so EVERY device on your Wi-Fi can reach it "
-            "over unencrypted HTTP. Bind it to your Pi's Tailscale address "
-            "instead: see docs/guides/tailscale.md."
+            "WARNING: the chat is open to every device on your Wi-Fi "
+            f"(CHAT_HOST={host}) over unencrypted http://, so the password and "
+            "login cookie can be read on the network. Turn on HTTPS: see "
+            "docs/guides/https-at-home.md."
         )
     return ""
+
+
+def tls_context(cert, key):
+    """The HTTPS settings: our certificate and key, and only modern TLS."""
+    if not key:
+        sys.exit("CHAT_CERT is set but CHAT_KEY is not. Set both (see docs/guides/https-at-home.md).")
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    try:
+        ctx.load_cert_chain(cert, key)
+    except (OSError, ssl.SSLError) as e:
+        sys.exit(f"Cannot load the HTTPS certificate {cert} or key {key}: {e}")
+    return ctx
+
+
+class ChatServer(ThreadingHTTPServer):
+    """The web server, with optional HTTPS.
+
+    The encryption handshake runs in each visitor's own thread (not while
+    accepting), so one slow or broken visitor can't hold up everyone else.
+    """
+
+    daemon_threads = True
+    tls = None  # an ssl.SSLContext when HTTPS is on
+
+    def finish_request(self, request, client_address):
+        if self.tls:
+            try:
+                request.settimeout(15)
+                request = self.tls.wrap_socket(request, server_side=True)
+                request.settimeout(None)
+            except (ssl.SSLError, OSError):
+                return  # e.g. someone typed http:// instead of https://
+        super().finish_request(request, client_address)
 
 
 def main():
     global CONFIG, PHONES
     CONFIG = load_config()
     PHONES = load_phones()
-    if warning := bind_warning(LISTEN_HOST):
+    if KEY_FILE and not CERT_FILE:
+        sys.exit("CHAT_KEY is set but CHAT_CERT is not. Set both (see docs/guides/https-at-home.md).")
+    if warning := bind_warning(LISTEN_HOST, TLS):
         print(warning)
-    server = ThreadingHTTPServer((LISTEN_HOST, LISTEN_PORT), Handler)
-    server.daemon_threads = True
-    print(f"Chat page running on port {LISTEN_PORT}. Chats are saved in {store.DATA_DIR}")
+    server = ChatServer((LISTEN_HOST, LISTEN_PORT), Handler)
+    if TLS:
+        server.tls = tls_context(CERT_FILE, KEY_FILE)
+    scheme = "https" if TLS else "http"
+    print(f"Chat page running on port {LISTEN_PORT} ({scheme}). Chats are saved in {store.DATA_DIR}")
     for name, url in PHONES.items():
         print(f"  Phone {name}: Ollama at {url}")
-    print(f"Open http://<Pi's IP>:{LISTEN_PORT} on a device on your home Wi-Fi. Ctrl+C stops it.")
+    print(f"Open {scheme}://<Pi's IP>:{LISTEN_PORT} on a device on your home Wi-Fi. Ctrl+C stops it.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

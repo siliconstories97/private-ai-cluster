@@ -25,7 +25,7 @@ then come back for the next one.
 | 8 | [Living with real devices](08-real-devices.md) | Reading errors, finding the phone's IP, Android stopping Termux, RAM and CPU, why no GPU |
 | 9 | [Memory, and fitting a bigger model](09-memory-and-bigger-models.md) | Why 8 GB isn't 8 GB, quantization, the KV cache, root vs ADB, why pure Linux is hard |
 | 10 | [Automatic checks](10-automatic-checks.md) | Linters, tests, stand-ins for real devices, git hooks, GitHub Actions (CI) |
-| 11 | [Security review](11-security-review.md) | Threat model, attack surface, XSS/CSRF/SSRF/traversal/brute force/prompt injection, what held and what didn't |
+| 11 | [Security review](11-security-review.md) | Threat model, attack surface, XSS/CSRF/SSRF/traversal/brute force/prompt injection, what held and what didn't, HTTPS and a home CA |
 
 The [learning log](learning-log.md) has a short "what you learned" note for
 each piece of work done in this project.
@@ -35,7 +35,8 @@ each piece of work done in this project.
 [auto-start.md](../guides/auto-start.md),
 [many-phones.md](../guides/many-phones.md),
 [max-ram.md](../guides/max-ram.md),
-[automatic-checks.md](../guides/automatic-checks.md) and
+[automatic-checks.md](../guides/automatic-checks.md),
+[https-at-home.md](../guides/https-at-home.md) and
 [tailscale.md](../guides/tailscale.md), plus
 [webchat/README.md](../../webchat/README.md) for the chat page. This folder
 is the only place for the *why*.

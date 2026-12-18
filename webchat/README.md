@@ -97,6 +97,8 @@ The first number, for example `192.168.1.50`, is the Pi's Wi-Fi address.
 **6. Open the page.** On any device on the same Wi-Fi, open
 `http://192.168.1.50:8080` (use your number). On the Pi itself,
 `http://localhost:8080` also works. Log in and ask something short.
+Once HTTPS is on ([guide](../docs/guides/https-at-home.md)), use `https://`
+instead.
 
 While the phone works you see a **Thinking** animation with a timer, then
 the whole answer appears at once, formatted (lists, bold, code blocks with a
@@ -148,7 +150,8 @@ that you already set a password.
    ```
 
    You should see `active (running)` in green. Press `q` to leave.
-4. **iPad or phone:** open `http://PI_IP:8080` again. The login page should appear.
+4. **iPad or phone:** open `http://PI_IP:8080` again (`https://` once HTTPS is
+   on). The login page should appear.
 
 Its messages go to the log: `journalctl --user -u webchat -n 30`. After a
 `git pull` that changes the page, run `systemctl --user restart webchat`.
@@ -167,6 +170,8 @@ Set these in front of the command, for example
 | `OLLAMA_URL` | (not set) | You want to skip the phone list and use one address, for example `OLLAMA_URL=http://127.0.0.1:11435`. |
 | `CHAT_MODEL` | `gemma3:1b` | You want another model selected first. The menu lists every model the chosen phone has. |
 | `CHAT_HOST` | `0.0.0.0` | Set `127.0.0.1` to allow only the Pi itself. |
+| `CHAT_CERT`, `CHAT_KEY` | (not set) | Serve `https://`. Both made by `scripts/pi/make-chat-cert.sh`; see [https-at-home.md](../docs/guides/https-at-home.md). |
+| `CHAT_CA` | (not set) | Offer the home CA's public certificate at `/ca.crt`, so a new device can trust it. |
 
 ## If something goes wrong
 
@@ -187,10 +192,10 @@ Set these in front of the command, for example
 
 ## Limits to know
 
-- The page uses plain `http`, not `https`. On your own home Wi-Fi that is a
-  reasonable start, but don't open port 8080 on your router to the internet.
-- **Later: use it away from home with a private VPN** such as Tailscale or
-  WireGuard. The page stays off the public internet and only your own devices
-  can reach it. That is a separate step for later.
+- Until you follow [https-at-home.md](../docs/guides/https-at-home.md), the
+  page uses plain `http`, which anyone on the Wi-Fi can read (the server warns
+  at start-up). Never open port 8080 on your router to the internet.
+- **Away from home**, reach it over Tailscale: [tailscale.md](../docs/guides/tailscale.md).
+  The page stays off the public internet and only your own devices can reach it.
 - Starting the page automatically when the Pi boots belongs with the
   "Auto-start server and tunnel" task.

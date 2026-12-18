@@ -13,15 +13,10 @@ After=network-online.target
 WorkingDirectory=%h/projects/private-ai-cluster/webchat
 # Send the page's messages straight to the log (journalctl --user -u webchat).
 Environment=PYTHONUNBUFFERED=1
-# Bind the chat to this Pi's Tailscale address only, so the home Wi-Fi cannot
-# reach it and the traffic is encrypted. Find the address with: tailscale ip -4
-# Replace 100.x.y.z below with that address, then: systemctl --user daemon-reload
-# && systemctl --user restart webchat. See docs/guides/tailscale.md.
-# Until you uncomment the line below the chat binds to 0.0.0.0 (every
-# interface) and prints a warning at start-up. Once set, if Tailscale is not up
-# yet the bind fails and systemd retries (Restart=on-failure below), so it
-# starts as soon as Tailscale is up.
-#Environment=CHAT_HOST=100.x.y.z
+# HTTPS: the certificate settings (CHAT_CERT, CHAT_KEY, CHAT_CA) are added by
+# a small override file, ~/.config/systemd/user/webchat.service.d/https.conf,
+# so this file stays the same for everyone. See docs/guides/https-at-home.md.
+# Without them the page is plain http:// and prints a warning at start-up.
 ExecStart=/usr/bin/python3 %h/projects/private-ai-cluster/webchat/server.py
 Restart=on-failure
 RestartSec=5
