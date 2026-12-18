@@ -108,13 +108,15 @@ your config file here: it holds the cookie key from section 5.)
 
 **Idea.** HTTP forgets you after each request. After a correct password the
 server gives the browser a *cookie*, a small note the browser sends back every
-time. Ours says "valid until `<time>`" plus a *signature* (HMAC) made with a
-secret key only the server knows. If anyone edits the note, the signature no
-longer matches.
+time. Ours says "valid until `<time>`", a random number that makes each login
+different, and a *signature* (HMAC) made with a secret key only the server
+knows. If anyone edits the note, the signature no longer matches.
 
 **In our code.** `make_token()` and `token_ok()` in `server.py`. The cookie is
 `HttpOnly` (page scripts can't read it) and `SameSite=Strict` (other websites
-can't make your browser use it). It lasts 12 hours.
+can't make your browser use it), plus `Secure` once HTTPS is on. It lasts 12
+hours. "Log out" puts the cookie on a logged-out list (`revoke()`), so even a
+copy of it stops working.
 
 **Try it.** Pi:
 
@@ -179,7 +181,7 @@ the 6th says "Too many tries. Wait a minute."
 - The page uses `http`, so on the Wi-Fi the traffic isn't encrypted. That is
   fine at home to start; `https`, or a VPN like Tailscale for use away from
   home, is a later step.
-- "Log out" removes the cookie from that browser. To log out *every* device,
+- "Log out" ends that device's session on the server too. To log out *every* device,
   run `set_password.py` again: it makes a new key, so all old cookies stop
   working.
 

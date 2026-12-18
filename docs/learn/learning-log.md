@@ -31,6 +31,22 @@ first. Each note says the concept, how we built it, and one thing to try.
   to see the svg check pass, then `git checkout docs/assets/readme/locks.svg`
   to undo.
 
+## 19 Dec 2026: fixing F2, "Log out" now really logs out
+
+- **Concept:** a signed cookie is *stateless*: the server checks the signature
+  and needs no list of sessions. That's simple, but the server can't "take back"
+  a cookie, so logging out only asked the browser to forget it. *Revocation*
+  adds a small amount of *state*: a list of cookies that must no longer work.
+- **How we built it:** each cookie now carries a random part, so every login is
+  different. `/api/logout` adds that cookie's signature to `revoked.json`
+  (private file, entries removed when they'd have expired anyway), and
+  `token_ok()` refuses anything on the list. One device logging out leaves the
+  others logged in. Changing the password still logs out every device. Note:
+  after this update every browser has to log in once more, because old cookies
+  have the old format.
+- **Try it yourself:** chapter [11](11-security-review.md), Part 3, the bonus
+  challenge. Watch a copied cookie go from `200` to `401` after a logout.
+
 ## 18 Dec 2026: F1 for real, HTTPS at home and Tailscale for away
 
 - **Concept:** *HTTPS* is HTTP inside an encrypted *TLS* tunnel. The server

@@ -68,11 +68,15 @@ Environment=CHAT_CA=%h/.config/private-ai-chat/tls/ca.crt
 EOF
 systemctl --user daemon-reload
 systemctl --user restart webchat
-journalctl --user -u webchat -n 5 --no-pager
+systemctl --user status webchat --no-pager -n 5
 ```
 
-You should see `Chat page running on port 8080 (https)` and **no** `WARNING`
-line.
+You should see `active (running)`, a `Drop-In:` line naming `https.conf`, and
+`Chat page running on port 8080 (https)`, with **no** `WARNING` line.
+
+> Why not `journalctl --user`? On our Pi it says "No journal files were found",
+> because the Pi doesn't keep a saved log for user services.
+> `systemctl --user status` still shows the newest lines.
 
 ## Step 4. Each iPad, iPhone or Android phone: trust the home CA once
 
@@ -83,8 +87,15 @@ line.
 1. Open `https://192.168.1.50:8080/ca.crt` (your Pi's address). Safari warns
    that the connection isn't private, because the device doesn't trust the
    home CA yet. Tap **Show Details**, then **visit this website**.
-2. Tap **Allow** to download the configuration profile.
-3. **Settings** → **Profile Downloaded** → **Install**. Under **More Details**
+2. If Safari asks, tap **Allow** to download the configuration profile.
+   **On an iPad, often nothing seems to happen after step 1. The download
+   usually worked anyway**, so go straight to Settings. (On our iPad the Pi's
+   log showed the `/ca.crt` download even though the screen didn't change.)
+   If there is still no profile, get `ca.crt` another way: copy it from
+   `~/.config/private-ai-chat/tls/ca.crt` on the Pi (it's public, never send a
+   `.key` file), save it in the iPad's **Files** app, and tap it there.
+3. **Settings** → **Profile Downloaded** (near the top; if it's missing, look in
+   **General** → **VPN & Device Management**) → **Install**. Under **More Details**
    check that the SHA-256 fingerprint matches the one from Step 2.
    **Only continue if it matches.**
 4. **Settings** → **General** → **About** → **Certificate Trust Settings** →
@@ -102,6 +113,11 @@ line.
 
 Then open `https://192.168.1.50:8080`. You should see the Guru login with a
 normal padlock and **no warning**.
+
+> **Serial number or fingerprint?** Safari's warning shows the chat
+> certificate's *serial number*, which is only an ID number. Don't compare it with
+> the fingerprint. The fingerprint belongs to the home CA, a different
+> certificate, and you check it in step 3.
 
 ## Step 5. Check it
 
