@@ -57,7 +57,7 @@ the doors you don't use is one of the most basic security habits. Security
 people call this *least privilege*.
 
 **Short names: SSH `Host` entries vs shell aliases.** Typing
-`ssh -p 8022 u0_a123@192.168.0.118` every time is tiring. There are two ways
+`ssh -p 8022 u0_a123@192.168.1.23` every time is tiring. There are two ways
 to shorten it, and they work at different levels:
 
 - A **`Host` entry** in `~/.ssh/config` teaches *SSH itself* a name. Every
@@ -94,7 +94,7 @@ real values):
 
 ```text
 Host node1
-    HostName 192.168.0.118
+    HostName 192.168.1.23
     Port 8022
     User u0_a123
     IdentityFile ~/.ssh/id_ed25519_phone

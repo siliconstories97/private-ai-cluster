@@ -1,0 +1,9 @@
+# Made-up example values that the docs use on purpose, one per line.
+# scripts/checks/check_safety.py allows these and flags any other home
+# address, email address or Termux username, so real ones can't slip in.
+# Only add a value here if it is NOT your real one.
+
+192.168.1.23    # example phone address
+192.168.1.50    # example Pi address
+192.168.1.0     # example home network (192.168.1.0/24)
+u0_a123         # example Termux username

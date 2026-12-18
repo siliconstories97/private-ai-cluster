@@ -1,0 +1,14 @@
+// Settings for the markdown linter (markdownlint-cli2), used by scripts/check.sh.
+// It checks that every .md file is tidy and renders as expected on GitHub.
+{
+  "config": {
+    // Line length: off for the repo. Many guides keep one paragraph per line,
+    // which is a style choice, not a mistake. (docs/learn/ has its own
+    // .markdownlint.jsonc that keeps an 80-character limit for prose there.)
+    "MD013": false,
+    // Spaces around table pipes ("|a|b|" vs "| a | b |"): pure style.
+    "MD060": false
+  },
+  // Files the linter skips.
+  "ignores": ["node_modules/**"]
+}

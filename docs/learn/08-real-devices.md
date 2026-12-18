@@ -22,12 +22,12 @@ question behind every "can I run a bigger model?".
 
 ### Finding the phone's address and username
 
-- **Username:** run `whoami` in Termux. It looks like `u0_a269`.
+- **Username:** run `whoami` in Termux. It looks like `u0_a123`.
 - **IP address:** Android Settings > Wi-Fi > tap your network. (Settings >
   About phone > Status also shows it.)
 - **On the Pi:** `hostname -I` prints the Pi's own address. The first number
   is the one to open the chat page from other devices, such as
-  `http://192.168.0.219:8080`.
+  `http://192.168.1.50:8080`.
 
 **Why `ifconfig` misbehaves in Termux.** Since Android 10, normal apps may
 not read the full list of network interfaces, for privacy. So `ifconfig` and

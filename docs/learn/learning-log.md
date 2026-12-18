@@ -3,6 +3,33 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: automatic checks before every pull request
+
+- **Concept:** a *linter* reads code and points at likely mistakes; a
+  *test* runs code and checks what it does; a *stand-in* (a fake phone)
+  lets a test run without the real device. Running checks automatically on
+  every change is *CI* (continuous integration). Running them on GitHub
+  means they can't be forgotten; running them locally (a git *hook*) means
+  you hear about a problem in seconds.
+- **How we built it:** one script, `scripts/check.sh`, runs eleven checks:
+  safety (no keys, tokens, passwords, home IPs or emails, and Ollama stays
+  private), a gitleaks secrets scan of every commit, shellcheck, Python,
+  21 tests of the chat server against `tests/fake_ollama.py` (plus 6 for
+  the safety check), JavaScript, markdownlint,
+  links, systemd units, the tracker and the workflow file. GitHub Actions
+  runs it on every pull request (`.github/workflows/checks.yml`), and
+  `.githooks/pre-commit` can run it before each commit. Getting the repo to
+  pass meant fixing blank lines and code-block languages in 6 Markdown
+  files, and turning off two style-only rules (line length, table spacing).
+  The safety check also flagged a phone IP, a Pi IP and a Termux username
+  in chapters 3 and 8, which were swapped for made-up examples.
+  Chapter [10](10-automatic-checks.md) explains it all.
+- **Try it yourself:** on the Pi, run `./scripts/check.sh`, then
+  `echo $?`: `0` means all passed. Then run Guru with no phone at all:
+  `python3 tests/fake_ollama.py 11500` in one terminal, and
+  `OLLAMA_URL=http://localhost:11500 CHAT_PORT=8099 python3 webchat/server.py`
+  in another, and open port 8099 in a browser.
+
 ## 18 Dec 2026: tidying the repo, one place for each fact
 
 - **Concept:** git keeps every version of every file, so large binary files

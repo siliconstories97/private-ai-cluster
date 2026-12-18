@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Git runs this file just before each commit, once you turn the hooks on:
+#   git config core.hooksPath .githooks
+# It runs the same checks as GitHub. If one fails, the commit is stopped so
+# you can fix it first. Turn the hooks off again with:
+#   git config --unset core.hooksPath
+# In an emergency, skip the checks for one commit: git commit --no-verify
+echo "Running scripts/check.sh before this commit..."
+if ! "$(git rev-parse --show-toplevel)/scripts/check.sh"; then
+  echo
+  echo "Commit stopped: a check failed (see above). Fix it, 'git add' the fix, and commit again."
+  exit 1
+fi
