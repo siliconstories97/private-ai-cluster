@@ -63,11 +63,11 @@ spread across phones, a nightly backup) are listed in [`context.md`](context.md)
 | [`webchat/`](webchat/README.md) | Guru, the chat page on the Pi ([concepts](webchat/LEARN.md)) |
 | [`scripts/phone/`](scripts/phone/) | Phone scripts: boot script, turn password login off or on |
 | [`scripts/pi/`](scripts/pi/) | Pi scripts and services: `ai-tunnel`, `ai-status`, SSH key setup, systemd units |
-| `private_ai_server_tracker.xlsx` | Task tracker snapshot (sheet "Plan") |
+| `private_ai_cluster_tracker.xlsx` | Task tracker snapshot (sheet "Plan") |
 
 The project was called `private-ai-server` until 18 December 2026. On the Pi
-it lives in `~/projects/private-ai-cluster`. The tracker file keeps its old
-name.
+it lives in `~/projects/private-ai-cluster`, and the tracker is now
+`private_ai_cluster_tracker.xlsx`.
 
 ## Hardware
 

@@ -14,7 +14,8 @@ first. Each note says the concept, how we built it, and one thing to try.
 - **How we built it:** stop the chat page service, `mv` the folder to
   `~/projects/private-ai-cluster`, update the paths in the installed
   `webchat.service` and in the guides, reload systemd, start the service and
-  check that the page answers on port 8080.
+  check that the page answers on port 8080. The tracker was renamed with
+  `git mv`, which tells git it is the same file, so its history follows it.
 - **Try it yourself:** run `systemctl --user cat webchat` on the Pi. It
   prints the service file systemd is really using. Find the
   `WorkingDirectory=` line and check it names the new folder.
