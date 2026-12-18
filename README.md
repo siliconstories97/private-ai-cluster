@@ -66,9 +66,8 @@ spread across phones, a nightly backup) are listed in [`context.md`](context.md)
 | `private_ai_server_tracker.xlsx` | Task tracker snapshot (sheet "Plan") |
 
 The project was called `private-ai-server` until 18 December 2026. On the Pi
-it still lives in `~/projects/private-ai-server`, because the chat page
-service and the guides point at that path. The tracker file keeps its old
-name too.
+it lives in `~/projects/private-ai-cluster`. The tracker file keeps its old
+name.
 
 ## Hardware
 

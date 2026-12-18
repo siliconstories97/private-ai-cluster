@@ -47,7 +47,7 @@ Run these in Termux on the phone (or over SSH from the Pi).
 
 ## Part 3: Pi, install the tunnel service
 
-Run these in a terminal on the Pi, in `~/projects/private-ai-server`.
+Run these in a terminal on the Pi, in `~/projects/private-ai-cluster`.
 
 1. **Pi:** install autossh, a helper that restarts SSH when the connection drops.
    ```bash
