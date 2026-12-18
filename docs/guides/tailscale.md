@@ -74,6 +74,36 @@ the page should no longer open.
 
 On the Pi, `tailscale status` lists every device on your tailnet.
 
+## Step 5. Let a friend test it from their own phone
+
+**Device:** your browser (Tailscale admin page), then your friend's phone.
+
+This is the real "away from home" test: someone else's phone, on someone
+else's internet. You *share* the Pi with them instead of adding them to your
+tailnet, so their phone can reach the Pi and nothing else of yours
+([Tailscale: sharing](https://tailscale.com/docs/features/sharing)).
+
+1. **You:** open the Tailscale admin console → **Machines** → the `...` menu
+   of `raspberrypi` → **Share**. Share by email, or copy an invite link and
+   send it privately (the link works like a password). Unused invites expire
+   after 30 days.
+2. **Friend:** install the Tailscale app, sign in with *their own* account,
+   and accept the share. The Pi then shows up in their app, with the same
+   `100.x.y.z` address you see.
+3. **Friend:** make their phone trust the home CA, as in
+   [https-at-home.md](https-at-home.md). Without it they get a certificate
+   warning. The CA file is public (it holds no secret), so you can send it.
+4. **Friend:** with **Wi-Fi off** and Tailscale on, open
+   `https://<Pi Tailscale IP>:8080` and log in.
+
+**Before you hand out the password:** Guru has one password, and whoever logs
+in sees all saved chats and the Memory list. Tell your friend the password in
+person, not in a chat app, and change it afterwards with
+`python3 webchat/set_password.py` on the Pi.
+
+**Undo:** on the **Machines** page, open the Pi's **Share** dialog and remove
+your friend. Their phone loses access at once.
+
 ---
 
 ## Undo
