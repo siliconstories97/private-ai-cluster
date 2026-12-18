@@ -3,12 +3,15 @@
 Everything lives in ~/.local/share/private-ai-chat/ (outside the git repo),
 readable only by you (folders 700, files 600):
 
-    users/default/memory.json          things Guru should always remember
-    users/default/chats/<id>.json      one file per saved chat
+    users/siliman/memory.json          things Guru should always remember
+    users/siliman/chats/<id>.json      one file per saved chat
 
-There is one password today, so everyone who logs in is the user "default".
-Keeping each user's files in their own folder means real accounts could be
-added later without moving anything.
+    users/<name>/...                   the same, for each person (users.py)
+
+Every function needs the logged-in person's name, so one person's chats and
+Memory are never read from or written to another person's folder. (The
+"default" folder is from before per-person logins: `users.py migrate` moves
+it to its owner.)
 
 Files are written to a temporary file first and then renamed over the old
 one, so a power cut never leaves a half-written chat.
@@ -25,9 +28,8 @@ from pathlib import Path
 DATA_DIR = Path(
     os.environ.get("CHAT_DATA", Path.home() / ".local" / "share" / "private-ai-chat")
 )
-USER = "default"
-
 ID_OK = re.compile(r"^[0-9a-f]{16}$")  # chat ids are 16 hex characters, nothing else
+NAME_OK = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")  # same rule as users.py
 MAX_TITLE = 80
 MAX_MEMORY_ITEMS = 50
 MAX_MEMORY_CHARS = 300
@@ -36,7 +38,9 @@ MAX_CHATS = 500
 LOCK = threading.Lock()  # one writer at a time
 
 
-def _user_dir(user=USER):
+def _user_dir(user):
+    if not isinstance(user, str) or not NAME_OK.match(user):
+        raise ValueError("bad user name")  # never a path like "../x"
     d = DATA_DIR / "users" / user
     (d / "chats").mkdir(parents=True, exist_ok=True, mode=0o700)
     for p in (DATA_DIR, DATA_DIR / "users", d, d / "chats"):
@@ -59,7 +63,7 @@ def _read(path, default):
         return default
 
 
-def _chat_path(chat_id, user=USER):
+def _chat_path(user, chat_id):
     if not isinstance(chat_id, str) or not ID_OK.match(chat_id):
         return None  # also blocks tricks like "../../config"
     return _user_dir(user) / "chats" / f"{chat_id}.json"
@@ -71,7 +75,7 @@ def clean_title(text):
 
 
 # ---------- chats ----------
-def list_chats(user=USER):
+def list_chats(user):
     out = []
     for p in (_user_dir(user) / "chats").glob("*.json"):
         c = _read(p, None)
@@ -81,29 +85,29 @@ def list_chats(user=USER):
     return sorted(out, key=lambda c: c["updated"], reverse=True)
 
 
-def create_chat(title, user=USER):
+def create_chat(user, title):
     with LOCK:
-        if len(list(( _user_dir(user) / "chats").glob("*.json"))) >= MAX_CHATS:
+        if len(list((_user_dir(user) / "chats").glob("*.json"))) >= MAX_CHATS:
             return None
         chat_id = secrets.token_hex(8)
         now = time.time()
         chat = {"id": chat_id, "title": clean_title(title), "created": now,
                 "updated": now, "messages": []}
-        _write(_chat_path(chat_id, user), chat)
+        _write(_chat_path(user, chat_id), chat)
         return chat
 
 
-def get_chat(chat_id, user=USER):
-    p = _chat_path(chat_id, user)
+def get_chat(user, chat_id):
+    p = _chat_path(user, chat_id)
     if not p or not p.exists():
         return None
     return _read(p, None)
 
 
-def save_messages(chat_id, messages, user=USER):
+def save_messages(user, chat_id, messages):
     """Replace a chat's messages (the browser sends the whole conversation)."""
     with LOCK:
-        p = _chat_path(chat_id, user)
+        p = _chat_path(user, chat_id)
         if not p or not p.exists():
             return False
         chat = _read(p, None) or {}
@@ -116,9 +120,9 @@ def save_messages(chat_id, messages, user=USER):
         return True
 
 
-def rename_chat(chat_id, title, user=USER):
+def rename_chat(user, chat_id, title):
     with LOCK:
-        p = _chat_path(chat_id, user)
+        p = _chat_path(user, chat_id)
         if not p or not p.exists():
             return False
         chat = _read(p, None) or {}
@@ -127,9 +131,9 @@ def rename_chat(chat_id, title, user=USER):
         return True
 
 
-def delete_chat(chat_id, user=USER):
+def delete_chat(user, chat_id):
     with LOCK:
-        p = _chat_path(chat_id, user)
+        p = _chat_path(user, chat_id)
         if not p or not p.exists():
             return False
         p.unlink()
@@ -137,12 +141,12 @@ def delete_chat(chat_id, user=USER):
 
 
 # ---------- memory ----------
-def get_memory(user=USER):
+def get_memory(user):
     items = _read(_user_dir(user) / "memory.json", [])
     return [str(i) for i in items if isinstance(i, str)][:MAX_MEMORY_ITEMS]
 
 
-def set_memory(items, user=USER):
+def set_memory(user, items):
     clean = []
     for i in items:
         text = " ".join(str(i).split())[:MAX_MEMORY_CHARS]

@@ -636,6 +636,12 @@ sheet.addEventListener("change", (e) => {
 });
 sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // tap outside closes
 
+// Who is logged in, shown above "Log out", so a shared iPad shows whose chats these are.
+async function loadMe() {
+  const r = await fetch("/api/me");
+  if (r.ok) document.getElementById("who").textContent = `Logged in as ${(await r.json()).user}`;
+}
+
 document.getElementById("logout").onclick = async () => {
   await fetch("/api/logout", { method: "POST" });
   location.href = "/login";
@@ -648,5 +654,6 @@ if (/^[0-9a-f]{16}$/.test(fromAddress)) openChat(fromAddress);
 else welcome();
 loadChats();
 loadMemory();
+loadMe();
 loadPhones();
 setInterval(() => { if (!controller) loadPhones(); }, 30000);

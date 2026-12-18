@@ -8,7 +8,10 @@ document.getElementById("f").addEventListener("submit", async (e) => {
     const r = await fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: document.getElementById("pw").value }),
+      body: JSON.stringify({
+        name: document.getElementById("name").value,
+        password: document.getElementById("pw").value,
+      }),
     });
     if (r.ok) { location.href = "/"; return; }
     err.textContent = (await r.json()).error || "Login failed";

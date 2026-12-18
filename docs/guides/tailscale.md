@@ -96,10 +96,13 @@ tailnet, so their phone can reach the Pi and nothing else of yours
 4. **Friend:** with **Wi-Fi off** and Tailscale on, open
    `https://<Pi Tailscale IP>:8080` and log in.
 
-**Before you hand out the password:** Guru has one password, and whoever logs
-in sees all saved chats and the Memory list. Tell your friend the password in
-person, not in a chat app, and change it afterwards with
-`python3 webchat/set_password.py` on the Pi.
+**Before you hand out a login:** give your friend their own login on the
+Pi, so they see only their own chats and Memory:
+`python3 webchat/users.py add FRIENDNAME`. It asks for a password. Give
+them a different one from yours: with the same password they could type your
+name and see your chats. Tell it to them in person, not in a chat app. After
+the test, `python3 webchat/users.py remove FRIENDNAME` stops their login.
+See [People and logins](../../webchat/README.md#people-and-logins).
 
 **Undo:** on the **Machines** page, open the Pi's **Share** dialog and remove
 your friend. Their phone loses access at once.
