@@ -64,8 +64,8 @@ python3 webchat/users.py add YOURNAME
 ```
 
 Pick a short login name (letters, digits, `-` or `_`). It asks for a
-password twice; typing is hidden. Use at least 10 characters, different from
-your phone or SSH password. You should see `Added 'yourname'. ...`.
+password twice; typing is hidden. Use at least 5 characters (longer is
+safer), different from your phone or SSH password. You should see `Added 'yourname'. ...`.
 
 **3. Make sure the tunnels are open.** Phone(s): `sshd` and `ollama serve`
 running in Termux. Pi: if you installed the tunnel service from
@@ -148,7 +148,7 @@ Settings (the gear) shows who is logged in at the top, with **Log out**.
 
 **Create an account.** With `signup on`, anyone who can open the page (your
 home Wi-Fi, or your tailnet) can register: they pick a name, a password (at
-least 10 characters), and a security question with its answer. Turn it off
+least 5 characters), and a security question with its answer. Turn it off
 when your testers are in. The Pi's log shows `New person registered: NAME`.
 
 **Forgot password?** On the login page, a person types their name, sees

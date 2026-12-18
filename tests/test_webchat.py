@@ -319,6 +319,12 @@ class UsersTests(unittest.TestCase):
         self.assertEqual(self.file.stat().st_mode & 0o777, 0o600)
         self.assertTrue(users.read_config(self.config).get("secret"))  # cookie key made too
 
+    def test_five_characters_is_enough(self):
+        users.add("kid", "abcde", path=self.file)
+        self.assertEqual(users.check_password(self.people(), "kid", "abcde"), "kid")
+        with self.assertRaises(ValueError):
+            users.add("kid2", "abcd", path=self.file)
+
     def test_same_password_as_someone_else(self):
         users.add("sam", PASSWORD, path=self.file)
         users.add("alex", same_as="sam", path=self.file)
@@ -332,7 +338,7 @@ class UsersTests(unittest.TestCase):
         users.add("sam", PASSWORD, path=self.file)
         before = self.file.read_text()
         for call in (lambda: users.add("sam", PASSWORD, path=self.file),       # exists
-                     lambda: users.add("x", "short", path=self.file),           # too short
+                     lambda: users.add("x", "tiny", path=self.file),           # too short
                      lambda: users.add("../x", PASSWORD, path=self.file),       # bad name
                      lambda: users.add("x", same_as="nobody", path=self.file),  # no such person
                      lambda: users.remove("nobody", self.file)):
@@ -375,7 +381,7 @@ class UsersTests(unittest.TestCase):
         self.assertNotIn("luffy", self.file.read_text())  # only a hash of the answer
         bad = (("newbie", PASSWORD, "Name of my first cat?", "fluffy"),  # name taken
                ("../x", PASSWORD, "Name of my first cat?", "fluffy"),    # bad name
-               ("other", "short", "Name of my first cat?", "fluffy"),    # short password
+               ("other", "tiny", "Name of my first cat?", "fluffy"),    # short password
                ("other", PASSWORD, "Why?", "fluffy"),                    # question too short
                ("other", PASSWORD, "Name of my first cat?", "x"),        # answer too short
                ("other", PASSWORD, "Is the answer yes?", "yes"))         # answer in question
@@ -400,7 +406,7 @@ class UsersTests(unittest.TestCase):
         self.assertIsNone(users.reset_password("sam", "Rex", "a brand new password", self.file))
         self.assertIsNone(users.reset_password("nobody", "fluffy", "a brand new password", self.file))
         with self.assertRaises(ValueError):
-            users.reset_password("sam", "fluffy", "short", self.file)
+            users.reset_password("sam", "fluffy", "tiny", self.file)
         self.assertEqual(self.people()["sam"]["salt"], old_salt)  # nothing changed yet
         # Capitals and spaces don't matter in the answer.
         self.assertEqual(users.reset_password("SAM", "  FLUFFY ", "a brand new password", self.file),

@@ -50,7 +50,7 @@ What it does, using the ideas above:
 
 - Every page and API needs a valid, signed login cookie.
 - The password is stored as a hash, set up with a small script that refuses
-  passwords shorter than 10 characters.
+  passwords shorter than 5 characters (lowered from 10 for testing).
 - After 5 wrong passwords, logins are locked for 1 minute.
 - Answers stream from Ollama to your screen word by word, and there is a Stop
   button.

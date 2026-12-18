@@ -31,8 +31,8 @@
     <h1>Create an account</h1>
     <p>Pick a name and a password. Your chats and Memory are only yours.</p>
     <input name="name" type="text" autocomplete="username" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" title="Letters, digits, - or _" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="32" placeholder="Your name" aria-label="Your name" required>
-    <input name="password" type="password" autocomplete="new-password" minlength="10" placeholder="Password (at least 10 characters)" aria-label="Password" required>
-    <input name="password2" type="password" autocomplete="new-password" minlength="10" placeholder="Password again" aria-label="Password again" required>
+    <input name="password" type="password" autocomplete="new-password" minlength="5" placeholder="Password (at least 5 characters)" aria-label="Password" required>
+    <input name="password2" type="password" autocomplete="new-password" minlength="5" placeholder="Password again" aria-label="Password again" required>
     <p class="hint">For "Forgot password?": a question only you can answer, and its answer.</p>
     <input name="question" type="text" maxlength="120" placeholder="Question, e.g. Name of my first teacher?" aria-label="Security question" required>
     <input name="answer" type="password" autocomplete="off" placeholder="Answer" aria-label="Answer" required>
@@ -49,8 +49,8 @@
     <div class="step2" hidden>
       <p class="question"></p>
       <input name="answer" type="password" autocomplete="off" placeholder="Your answer" aria-label="Your answer">
-      <input name="password" type="password" autocomplete="new-password" minlength="10" placeholder="New password (at least 10 characters)" aria-label="New password">
-      <input name="password2" type="password" autocomplete="new-password" minlength="10" placeholder="New password again" aria-label="New password again">
+      <input name="password" type="password" autocomplete="new-password" minlength="5" placeholder="New password (at least 5 characters)" aria-label="New password">
+      <input name="password2" type="password" autocomplete="new-password" minlength="5" placeholder="New password again" aria-label="New password again">
     </div>
     <button type="submit">Next</button>
     <div class="err" role="alert"></div>

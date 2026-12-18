@@ -168,10 +168,10 @@ window so the dictionary can't grow.
 
 ### 🔵 F4 (Info) — Password policy is length-only
 
-`set_password.py` (now `users.py`) requires ≥10 characters but doesn't warn
-about weak choices like `1234567890`. Low priority for a single personal
-password; just pick a long passphrase (four random words beats ten random
-characters for memorability).
+`set_password.py` (now `users.py`) required ≥10 characters (5 since 19 Dec, for
+testing) but doesn't warn about weak choices like `1234567890`. Low priority for
+a single personal password; just pick a long passphrase (four random words beats
+ten random characters for memorability).
 
 ### 🟢 F5 (Low, concept) — Prompt injection into Memory / chats
 

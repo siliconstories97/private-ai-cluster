@@ -18,7 +18,9 @@ first. Each note says the concept, how we built it, and one thing to try.
   three panels on the login page (`login.js`), each password box with a
   **Show** button that only switches it between dots and plain text in the
   browser. Settings now shows who is logged in at the top, with **Log
-  out**. Tests cover registering (off, on,
+  out**. The shortest allowed password is now 5 characters (it was 10),
+  to make testing easier; the 5-tries-a-minute limit still slows guessing.
+  Tests cover registering (off, on,
   taken names, the limit), wrong and right answers, and the old cookie
   stopping after a reset.
 - **Try it yourself:** run `python3 webchat/users.py signup on` on the Pi,

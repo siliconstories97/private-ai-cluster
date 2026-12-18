@@ -48,7 +48,7 @@ CONFIG_FILE = Path(
 )
 USERS_FILE = CONFIG_FILE.with_name("users.json")
 ROUNDS = 300_000
-MIN_PASSWORD = 10
+MIN_PASSWORD = 5  # short for the testing phase; longer is safer
 MAX_PEOPLE = 20  # registering stops here, so a stranger can't fill the disk
 SIGNUP_KEY = "signup"  # in config.json: true while people may register
 _LOCK = threading.Lock()  # two phones registering at the same moment
