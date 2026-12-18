@@ -16,7 +16,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 - On each phone, Termux runs `sshd` (8022) and `ollama serve` (11434, phone-only). Never set `OLLAMA_HOST=0.0.0.0`.
 - The Pi reaches each phone's Ollama through an SSH tunnel (keys only). There is one tunnel per phone, `ai-tunnel@NAME`, kept up by `autossh`.
 - Phone labels (`node1`, `node2`, ...) are the `Host` names in `~/.ssh/config` on the Pi. Ports are listed in `~/.config/private-ai/phones.conf` (`node1 11434`, `node2 11435`, ...). `ai-status` shows which phones are up.
-- **Guru** (`webchat/`): a Python chat server on the Pi, on port 8080 with a password (HTTPS once `docs/guides/https-at-home.md` is done), run as the systemd user service `webchat`. Chats and Memory are stored in `~/.local/share/private-ai-chat` on the Pi (not backed up yet).
+- **Guru** (`webchat/`): a Python chat server on the Pi, on port 8080 (HTTPS once `docs/guides/https-at-home.md` is done), run as the systemd user service `webchat`. Each person logs in with their own name and password (`webchat/users.py`, hashes in `~/.config/private-ai-chat/users.json`) and sees only their own chats and Memory, stored in `~/.local/share/private-ai-chat/users/NAME/` on the Pi (not backed up yet).
 - Auto-start: Termux:Boot plus a 15-minute watchdog on the phone, and systemd on the Pi. Both reboot tests passed on 18 Dec.
 
 ## Current status

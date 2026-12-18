@@ -4,7 +4,8 @@ Two kinds of test:
   - Unit tests call one function directly and check what it returns.
   - The functional test starts the real server.py, with a fake Ollama in
     place of the phone, and uses it the way a browser would: log in, make a
-    chat, ask a question, read the streamed answer, check the chat was saved.
+    chat, ask a question, read the streamed answer, check the chat was saved,
+    and check a second person can't see any of it.
 
 Everything happens in a temporary folder, so your real password, chats and
 phones.conf on the Pi are never touched.
@@ -12,7 +13,6 @@ phones.conf on the Pi are never touched.
 Run:  python3 -m unittest discover -s tests -v
 """
 
-import hashlib
 import http.client
 import json
 import os
@@ -35,8 +35,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fake_ollama  # noqa: E402
 import server  # noqa: E402
 import store  # noqa: E402
+import users  # noqa: E402
 
 PASSWORD = "correct horse battery"
+FRIEND_PASSWORD = "a different one, friend"
 
 
 def free_port():
@@ -145,42 +147,59 @@ class LogoutTests(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.saved = (server.CONFIG, server.REVOKED_FILE, dict(server.REVOKED))
+        self.saved = (server.CONFIG, server.REVOKED_FILE, dict(server.REVOKED), server.USERS_FILE)
         server.CONFIG = {"secret": "22" * 32}
         server.REVOKED_FILE = Path(self.tmp.name) / "revoked.json"
         server.REVOKED.clear()
+        server.USERS_FILE = Path(self.tmp.name) / "users.json"
+        users.save_people({"sam": users.new_login(PASSWORD, 1000),
+                           "alex": users.new_login(FRIEND_PASSWORD, 1000)}, server.USERS_FILE)
 
     def tearDown(self):
-        server.CONFIG, server.REVOKED_FILE, old = self.saved
+        server.CONFIG, server.REVOKED_FILE, old, server.USERS_FILE = self.saved
         server.REVOKED.clear()
         server.REVOKED.update(old)
         self.tmp.cleanup()
 
     def test_every_login_gets_its_own_cookie(self):
-        self.assertNotEqual(server.make_token(), server.make_token())
+        self.assertNotEqual(server.make_token("sam"), server.make_token("sam"))
+
+    def test_cookie_says_who_is_logged_in(self):
+        self.assertEqual(server.token_user(server.make_token("sam")), "sam")
+        self.assertEqual(server.token_user(server.make_token("alex")), "alex")
 
     def test_edited_or_expired_cookies_are_refused(self):
-        token = server.make_token()
-        expires, nonce, sig = token.split(".")
-        self.assertTrue(server.token_ok(token))
-        self.assertFalse(server.token_ok(f"{int(expires) + 999}.{nonce}.{sig}"))  # longer life
-        self.assertFalse(server.token_ok(f"{expires}.{nonce}.{'0' * 64}"))         # fake signature
-        self.assertFalse(server.token_ok(f"{expires}.{sig}"))                      # old format
-        old = f"{int(time.time()) - 1}.{nonce}"
-        self.assertFalse(server.token_ok(f"{old}.{server._sign(old)}"))            # expired
+        token = server.make_token("sam")
+        name, expires, nonce, sig = token.split(".")
+        salt = server.people()["sam"]["salt"]
+        self.assertEqual(server.token_user(token), "sam")
+        self.assertIsNone(server.token_user(f"alex.{expires}.{nonce}.{sig}"))           # someone else
+        self.assertIsNone(server.token_user(f"sam.{int(expires) + 999}.{nonce}.{sig}"))  # longer life
+        self.assertIsNone(server.token_user(f"sam.{expires}.{nonce}.{'0' * 64}"))        # fake signature
+        self.assertIsNone(server.token_user(f"{expires}.{nonce}.{sig}"))                 # old format
+        old = f"sam.{int(time.time()) - 1}.{nonce}"
+        self.assertIsNone(server.token_user(f"{old}.{server._sign(old, salt)}"))         # expired
 
     def test_logged_out_cookie_stops_working_and_others_keep_working(self):
-        ipad, phone = server.make_token(), server.make_token()
+        ipad, phone = server.make_token("sam"), server.make_token("sam")
         self.assertTrue(server.revoke(ipad))
-        self.assertFalse(server.token_ok(ipad))
-        self.assertTrue(server.token_ok(phone))
+        self.assertIsNone(server.token_user(ipad))
+        self.assertEqual(server.token_user(phone), "sam")
+
+    def test_new_password_or_removal_logs_that_person_out(self):
+        sam, alex = server.make_token("sam"), server.make_token("alex")
+        users.change_password("sam", "a brand new password", server.USERS_FILE)
+        self.assertIsNone(server.token_user(sam))
+        self.assertEqual(server.token_user(alex), "alex")  # others stay logged in
+        users.remove("alex", server.USERS_FILE)
+        self.assertIsNone(server.token_user(alex))
 
     def test_logout_survives_a_restart(self):
-        token = server.make_token()
+        token = server.make_token("sam")
         server.revoke(token)
         server.REVOKED.clear()                       # what a restart forgets...
         server.REVOKED.update(server.load_revoked())  # ...and reads back from the file
-        self.assertFalse(server.token_ok(token))
+        self.assertIsNone(server.token_user(token))
         self.assertEqual(server.REVOKED_FILE.stat().st_mode & 0o777, 0o600)
 
     def test_junk_and_expired_entries_are_not_kept(self):
@@ -226,29 +245,143 @@ class StoreTests(unittest.TestCase):
     def test_chat_ids_cannot_escape_the_folder(self):
         for bad in ("../../config", "abc", "0123456789abcdeG", None, 42):
             with self.subTest(bad=bad):
-                self.assertIsNone(store.get_chat(bad))
-                self.assertFalse(store.delete_chat(bad))
+                self.assertIsNone(store.get_chat("sam", bad))
+                self.assertFalse(store.delete_chat("sam", bad))
+
+    def test_user_names_cannot_escape_the_folder(self):
+        for bad in ("../sam", "", "Sam", "a/b", ".", None):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                store.list_chats(bad)
 
     def test_create_save_list_and_delete_a_chat(self):
-        chat = store.create_chat("  My   first chat ")
+        chat = store.create_chat("sam", "  My   first chat ")
         self.assertEqual(chat["title"], "My first chat")
-        store.save_messages(chat["id"], [{"role": "user", "content": "hi"},
-                                         {"role": "system", "content": "sneaky"}])
-        self.assertEqual(store.get_chat(chat["id"])["messages"],
+        store.save_messages("sam", chat["id"], [{"role": "user", "content": "hi"},
+                                                {"role": "system", "content": "sneaky"}])
+        self.assertEqual(store.get_chat("sam", chat["id"])["messages"],
                          [{"role": "user", "content": "hi"}])
-        self.assertEqual([c["id"] for c in store.list_chats()], [chat["id"]])
-        self.assertTrue(store.delete_chat(chat["id"]))
-        self.assertEqual(store.list_chats(), [])
+        self.assertEqual([c["id"] for c in store.list_chats("sam")], [chat["id"]])
+        self.assertTrue(store.delete_chat("sam", chat["id"]))
+        self.assertEqual(store.list_chats("sam"), [])
+
+    def test_each_person_has_their_own_chats_and_memory(self):
+        chat = store.create_chat("sam", "Sam's chat")
+        store.set_memory("sam", ["Sam likes tea"])
+        self.assertEqual(store.list_chats("alex"), [])
+        self.assertEqual(store.get_memory("alex"), [])
+        self.assertIsNone(store.get_chat("alex", chat["id"]))
+        self.assertFalse(store.rename_chat("alex", chat["id"], "mine now"))
+        self.assertFalse(store.delete_chat("alex", chat["id"]))
+        self.assertEqual(store.get_chat("sam", chat["id"])["title"], "Sam's chat")
 
     def test_memory_is_trimmed_and_deduplicated(self):
-        saved = store.set_memory(["  tea  please ", "tea please", "", "x" * 999])
+        saved = store.set_memory("sam", ["  tea  please ", "tea please", "", "x" * 999])
         self.assertEqual(saved, ["tea please", "x" * store.MAX_MEMORY_CHARS])
-        self.assertEqual(store.get_memory(), saved)
+        self.assertEqual(store.get_memory("sam"), saved)
 
     def test_files_are_private(self):
-        chat = store.create_chat("secret")
-        path = Path(self.tmp.name) / "users" / "default" / "chats" / f"{chat['id']}.json"
+        chat = store.create_chat("sam", "secret")
+        path = Path(self.tmp.name) / "users" / "sam" / "chats" / f"{chat['id']}.json"
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(path.parent.parent.stat().st_mode & 0o777, 0o700)
+
+
+class UsersTests(unittest.TestCase):
+    """users.py: adding people, passwords, and moving the old single login."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        tmp = Path(self.tmp.name)
+        self.file = tmp / "users.json"
+        self.config = tmp / "config.json"
+        self.saved = (store.DATA_DIR, users.CONFIG_FILE, users.ROUNDS)
+        store.DATA_DIR, users.CONFIG_FILE, users.ROUNDS = tmp / "data", self.config, 1000
+
+    def tearDown(self):
+        store.DATA_DIR, users.CONFIG_FILE, users.ROUNDS = self.saved
+        self.tmp.cleanup()
+
+    def people(self):
+        return users.load_people(self.file)
+
+    def test_names_are_simple_and_not_case_sensitive(self):
+        self.assertEqual(users.clean_name("  SiliMan "), "siliman")
+        for bad in ("", "../x", "a.b", "a b", "x" * 33, "-x", None):
+            with self.subTest(bad=bad):
+                self.assertIsNone(users.clean_name(bad))
+
+    def test_add_and_log_in(self):
+        users.add("Sam", PASSWORD, path=self.file)
+        self.assertEqual(users.check_password(self.people(), "SAM", PASSWORD), "sam")
+        self.assertIsNone(users.check_password(self.people(), "sam", "wrong password"))
+        self.assertIsNone(users.check_password(self.people(), "nobody", PASSWORD))
+        self.assertNotIn(PASSWORD, self.file.read_text())  # only the hash is saved
+        self.assertEqual(self.file.stat().st_mode & 0o777, 0o600)
+        self.assertTrue(users.read_config(self.config).get("secret"))  # cookie key made too
+
+    def test_same_password_as_someone_else(self):
+        users.add("sam", PASSWORD, path=self.file)
+        users.add("alex", same_as="sam", path=self.file)
+        self.assertEqual(users.check_password(self.people(), "alex", PASSWORD), "alex")
+        # Changing Sam's password later leaves Alex's as it was.
+        users.change_password("sam", "a brand new password", self.file)
+        self.assertEqual(users.check_password(self.people(), "alex", PASSWORD), "alex")
+        self.assertIsNone(users.check_password(self.people(), "sam", PASSWORD))
+
+    def test_refusals_change_nothing(self):
+        users.add("sam", PASSWORD, path=self.file)
+        before = self.file.read_text()
+        for call in (lambda: users.add("sam", PASSWORD, path=self.file),       # exists
+                     lambda: users.add("x", "short", path=self.file),           # too short
+                     lambda: users.add("../x", PASSWORD, path=self.file),       # bad name
+                     lambda: users.add("x", same_as="nobody", path=self.file),  # no such person
+                     lambda: users.remove("nobody", self.file)):
+            with self.subTest(), self.assertRaises(ValueError):
+                call()
+        self.assertEqual(self.file.read_text(), before)
+
+    def test_migrate_gives_the_old_login_and_chats_to_one_person(self):
+        salt = "00" * 16
+        self.config.write_text(json.dumps({"salt": salt, "rounds": 1000, "secret": "11" * 32,
+                                           "hash": users.hash_password(PASSWORD, salt, 1000)}))
+        chat = store.create_chat("default", "From before")
+        store.set_memory("default", ["I have 3 phones"])
+        users.migrate("SiliMan", self.config, self.file)
+        self.assertEqual(users.check_password(self.people(), "siliman", PASSWORD), "siliman")
+        self.assertEqual(store.get_chat("siliman", chat["id"])["title"], "From before")
+        self.assertEqual(store.get_memory("siliman"), ["I have 3 phones"])
+        self.assertFalse((store.DATA_DIR / "users" / "default").exists())
+        with self.assertRaises(ValueError):  # only once
+            users.migrate("someone", self.config, self.file)
+
+    def test_migrate_needs_an_old_password(self):
+        with self.assertRaises(ValueError):
+            users.migrate("sam", self.config, self.file)
+        self.assertEqual(self.people(), {})
+
+
+class StartupTests(unittest.TestCase):
+    """server.py says what to do when nobody can log in yet."""
+
+    def start(self, config):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            if config is not None:
+                path.write_text(json.dumps(config))
+            env = dict(os.environ, CHAT_CONFIG=str(path), CHAT_DATA=str(Path(tmp) / "data"),
+                       CHAT_PORT=str(free_port()), CHAT_HOST="127.0.0.1")
+            return subprocess.run([sys.executable, str(ROOT / "webchat" / "server.py")], env=env,
+                                  capture_output=True, text=True, timeout=10)
+
+    def test_old_single_password_asks_for_migrate(self):
+        result = self.start({"salt": "00" * 16, "rounds": 1000, "hash": "00" * 32, "secret": "11" * 32})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("users.py migrate", result.stderr)
+
+    def test_fresh_install_asks_to_add_someone(self):
+        result = self.start(None)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("users.py add", result.stderr)
 
 
 class ServerTests(unittest.TestCase):
@@ -265,14 +398,10 @@ class ServerTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         tmp = Path(cls.tmp.name)
-        # A password config like set_password.py makes, with few rounds to be fast.
-        salt = "00" * 16
-        config = {
-            "salt": salt, "rounds": 1000, "secret": "11" * 32,
-            "hash": hashlib.pbkdf2_hmac("sha256", PASSWORD.encode(),
-                                        bytes.fromhex(salt), 1000).hex(),
-        }
-        (tmp / "config.json").write_text(json.dumps(config))
+        # Two people, like users.py makes them, with few rounds to be fast.
+        (tmp / "config.json").write_text(json.dumps({"secret": "11" * 32}))
+        users.save_people({"sam": users.new_login(PASSWORD, 1000),
+                           "alex": users.new_login(FRIEND_PASSWORD, 1000)}, tmp / "users.json")
 
         cls.fake = fake_ollama.start()
         fake_port = cls.fake.server_address[1]
@@ -306,6 +435,7 @@ class ServerTests(unittest.TestCase):
             raise RuntimeError("server.py did not start within 10 seconds")
         cls.set_cookie = cls.login(PASSWORD)[2].get("Set-Cookie", "")
         cls.cookie = cls.set_cookie.split(";")[0]
+        cls.friend = cls.login(FRIEND_PASSWORD, "Alex")[2].get("Set-Cookie", "").split(";")[0]
 
     @classmethod
     def tearDownClass(cls):
@@ -332,8 +462,8 @@ class ServerTests(unittest.TestCase):
             return e.code, e.read(), e.headers
 
     @classmethod
-    def login(cls, password):
-        return cls.request("POST", "/api/login", {"password": password})
+    def login(cls, password, name="sam"):
+        return cls.request("POST", "/api/login", {"name": name, "password": password})
 
     def api(self, method, path, data=None):
         return self.request(method, path, data, self.cookie)
@@ -345,9 +475,41 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(headers["X-Frame-Options"], "DENY")
 
     def test_wrong_password_is_refused(self):
-        status, _, headers = self.login("not the password")
-        self.assertEqual(status, 401)
-        self.assertNotIn("Set-Cookie", headers)
+        for name, password in (("sam", "not the password"),   # wrong password
+                               ("sam", FRIEND_PASSWORD),      # someone else's password
+                               ("nobody", PASSWORD),          # unknown name
+                               ("", PASSWORD)):               # no name (the old login form)
+            with self.subTest(name=name):
+                status, body, headers = self.login(password, name)
+                self.assertEqual(status, 401)
+                self.assertNotIn("Set-Cookie", headers)
+                # The same answer either way, so names can't be guessed.
+                self.assertEqual(json.loads(body)["error"], "Wrong name or password")
+
+    def test_me_says_who_is_logged_in(self):
+        self.assertEqual(json.loads(self.api("GET", "/api/me")[1]), {"user": "sam"})
+        self.assertEqual(json.loads(self.request("GET", "/api/me", cookie=self.friend)[1]),
+                         {"user": "alex"})
+
+    def test_a_friend_sees_none_of_your_chats_or_memory(self):
+        self.api("POST", "/api/memory", {"memory": ["Sam's secret plan"]})
+        chat_id = json.loads(self.api("POST", "/api/chats", {"title": "Sam only"})[1])["id"]
+
+        def friend(method, path, data=None):
+            return self.request(method, path, data, self.friend)
+
+        chats = json.loads(friend("GET", "/api/chats")[1])["chats"]
+        self.assertNotIn(chat_id, [c["id"] for c in chats])
+        self.assertNotIn("Sam's secret plan", json.loads(friend("GET", "/api/memory")[1])["memory"])
+        self.assertEqual(friend("GET", f"/api/chats/{chat_id}")[0], 404)
+        self.assertEqual(friend("POST", f"/api/chats/{chat_id}/rename", {"title": "x"})[0], 404)
+        self.assertEqual(friend("POST", f"/api/chats/{chat_id}/delete", {})[0], 404)
+        # The friend's question can't be saved into Sam's chat, and Sam's
+        # Memory is not sent to the model with the friend's question.
+        friend("POST", "/api/chat", {"chat_id": chat_id,
+                                     "messages": [{"role": "user", "content": "hi"}]})
+        self.assertNotIn("Sam's secret plan", self.fake.requests[-1]["messages"][0]["content"])
+        self.assertEqual(json.loads(self.api("GET", f"/api/chats/{chat_id}")[1])["messages"], [])
 
     def test_right_password_gives_a_cookie(self):
         self.assertTrue(self.cookie.startswith("chat_session="))
@@ -368,7 +530,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.api("GET", "/api/memory")[0], 200)
 
     def test_api_needs_login(self):
-        for path in ("/api/chats", "/api/memory", "/api/phones", "/api/models"):
+        for path in ("/api/chats", "/api/memory", "/api/phones", "/api/models", "/api/me"):
             with self.subTest(path=path):
                 self.assertEqual(self.request("GET", path)[0], 401)
         self.assertEqual(self.request("GET", "/api/chats", cookie="chat_session=1.forged")[0], 401)

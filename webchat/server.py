@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Guru, the private AI chat: a small, password-protected web page served by the Pi.
 
+Each person logs in with their own name (see users.py) and sees only their
+own chats and Memory.
+
 The browser talks to this server. This server talks to Ollama on each phone
 through that phone's SSH tunnel. The phones and their Pi ports are listed in
 ~/.config/private-ai/phones.conf (for example "node1 11434"), so the page can
@@ -12,7 +15,6 @@ Run:   python3 webchat/server.py
 Stop:  Ctrl+C
 """
 
-import hashlib
 import hmac
 import json
 import os
@@ -32,6 +34,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import store  # saved chats and the Memory list (webchat/store.py)
+import users  # who may log in (webchat/users.py)
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -94,16 +97,37 @@ MAX_FAILS = 5
 LOCK_SECONDS = 60
 
 
-def hash_password(password, salt, rounds):
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), rounds).hex()
-
-
 def load_config():
-    if not CONFIG_FILE.exists():
-        sys.exit(
-            f"No password set yet. Run this first:\n  python3 {HERE / 'set_password.py'}"
-        )
-    return json.loads(CONFIG_FILE.read_text())
+    """The cookie-signing key. Stops with a clear message if nobody can log in yet."""
+    config = users.read_config(CONFIG_FILE)
+    if not users.load_people(USERS_FILE):
+        if {"salt", "hash"} <= config.keys():
+            sys.exit(
+                "Guru now gives each person their own login. Turn the old password into yours "
+                f"(your chats and Memory move with it):\n  python3 {HERE / 'users.py'} migrate YOURNAME"
+            )
+        sys.exit(f"Nobody can log in yet. Add yourself first:\n  python3 {HERE / 'users.py'} add YOURNAME")
+    if not config.get("secret"):
+        config = users.ensure_secret(CONFIG_FILE)
+    return config
+
+
+USERS_FILE = CONFIG_FILE.with_name("users.json")
+_PEOPLE = {"mtime": None, "people": {}}
+_PEOPLE_LOCK = threading.Lock()
+
+
+def people():
+    """Everyone who may log in. users.json is read again whenever it changes,
+    so adding or removing a person works without restarting Guru."""
+    try:
+        mtime = USERS_FILE.stat().st_mtime_ns
+    except OSError:
+        mtime = None
+    with _PEOPLE_LOCK:
+        if mtime != _PEOPLE["mtime"]:
+            _PEOPLE["people"], _PEOPLE["mtime"] = users.load_people(USERS_FILE), mtime
+        return _PEOPLE["people"]
 
 
 CONFIG = None
@@ -226,7 +250,7 @@ def build_prompt(messages, memory):
     return [{"role": "system", "content": system}] + kept[::-1]
 
 
-# Logged-out sessions. Each login cookie holds "expiry.random.signature". The
+# Logged-out sessions. Each login cookie holds "name.expiry.random.signature". The
 # signature alone proves a cookie was made here, so "Log out" also writes the
 # cookie's signature into this list, and a listed cookie is refused, even if
 # someone copied it before you logged out. An entry is dropped once that
@@ -237,35 +261,44 @@ REVOKED = {}  # signature -> expiry time
 REVOKED_LOCK = threading.Lock()
 
 
-def _sign(text):
-    return hmac.new(bytes.fromhex(CONFIG["secret"]), text.encode(), "sha256").hexdigest()
+def _sign(text, salt):
+    # The person's password salt is signed in too. A new password gets a new
+    # salt, so changing someone's password logs out all their old cookies.
+    return hmac.new(bytes.fromhex(CONFIG["secret"]), f"{text}.{salt}".encode(), "sha256").hexdigest()
 
 
-def make_token():
-    """A new login cookie value. The random part makes every login different,
-    so logging out on one device never logs out another."""
-    body = f"{int(time.time()) + SESSION_HOURS * 3600}.{secrets.token_hex(8)}"
-    return f"{body}.{_sign(body)}"
+def make_token(name):
+    """A new login cookie value for this person. The name is inside the
+    signed part, so nobody can edit a cookie to become someone else. The
+    random part makes every login different, so logging out on one device
+    never logs out another."""
+    body = f"{name}.{int(time.time()) + SESSION_HOURS * 3600}.{secrets.token_hex(8)}"
+    return f"{body}.{_sign(body, people()[name]['salt'])}"
 
 
 def token_parts(token):
-    """(expiry, signature) of a genuine, unexpired cookie, else None."""
+    """(name, expiry, signature) of a genuine, unexpired cookie of someone who
+    may still log in, else None."""
     try:
-        expires, nonce, sig = token.split(".")
-        good = hmac.compare_digest(sig, _sign(f"{expires}.{nonce}"))
+        name, expires, nonce, sig = token.split(".")
+        login = people().get(name)
+        if not login:
+            return None  # unknown, or removed with users.py remove
+        good = hmac.compare_digest(sig, _sign(f"{name}.{expires}.{nonce}", login["salt"]))
         if good and int(expires) > time.time():
-            return int(expires), sig
+            return name, int(expires), sig
     except (ValueError, AttributeError):
         pass
     return None
 
 
-def token_ok(token):
+def token_user(token):
+    """The logged-in person's name for this cookie, or None."""
     parts = token_parts(token)
     if not parts:
-        return False
+        return None
     with REVOKED_LOCK:
-        return parts[1] not in REVOKED
+        return None if parts[2] in REVOKED else parts[0]
 
 
 def load_revoked(path=None):
@@ -286,7 +319,7 @@ def revoke(token):
     parts = token_parts(token)
     if not parts:
         return False
-    expires, sig = parts
+    _, expires, sig = parts
     now = time.time()
     with REVOKED_LOCK:
         REVOKED[sig] = expires
@@ -321,8 +354,10 @@ class Handler(BaseHTTPRequestHandler):
             return ""
         return jar[COOKIE].value if COOKIE in jar else ""
 
-    def logged_in(self):
-        return token_ok(self.session_token())
+    def user(self):
+        """Who is logged in on this request, or None. Every chat and Memory
+        call below uses this name, never a name sent by the browser."""
+        return token_user(self.session_token())
 
     def send(self, code, body=b"", ctype="text/plain; charset=utf-8", extra=None):
         self.send_response(code)
@@ -368,8 +403,9 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- routes ----------
     def do_GET(self):
         path = self.path.split("?", 1)[0]
+        user = self.user()
         if path == "/":
-            if self.logged_in():
+            if user:
                 self.static_file("chat.html", "text/html; charset=utf-8")
             else:
                 self.send(303, extra={"Location": "/login"})
@@ -382,24 +418,22 @@ class Handler(BaseHTTPRequestHandler):
         elif path in STATIC_FILES:
             # Only these fixed files can be fetched, never any other path.
             self.static_file(path[1:], STATIC_FILES[path])
-        elif path.startswith("/api/") and not self.logged_in():
+        elif path.startswith("/api/") and not user:
             return self.send_json(401, {"error": "Please log in"})
+        elif path == "/api/me":
+            self.send_json(200, {"user": user})
         elif path == "/api/chats":
-            self.send_json(200, {"chats": store.list_chats()})
+            self.send_json(200, {"chats": store.list_chats(user)})
         elif path.startswith("/api/chats/"):
-            chat = store.get_chat(path.rsplit("/", 1)[1])
+            chat = store.get_chat(user, path.rsplit("/", 1)[1])
             if not chat:
                 return self.send_json(404, {"error": "Chat not found"})
             self.send_json(200, chat)
         elif path == "/api/memory":
-            self.send_json(200, {"memory": store.get_memory()})
+            self.send_json(200, {"memory": store.get_memory(user)})
         elif path == "/api/phones":
-            if not self.logged_in():
-                return self.send_json(401, {"error": "Please log in"})
             self.send_json(200, {"phones": phones_status()})
         elif path == "/api/models":
-            if not self.logged_in():
-                return self.send_json(401, {"error": "Please log in"})
             query = parse_qs(urlsplit(self.path).query)
             self.models(query.get("phone", [""])[0])
         else:
@@ -415,28 +449,28 @@ class Handler(BaseHTTPRequestHandler):
                 200, {"ok": True},
                 {"Set-Cookie": f"{COOKIE}=; Path=/; Max-Age=0; {COOKIE_FLAGS}"},
             )
-        elif path.startswith("/api/") and not self.logged_in():
+        elif path.startswith("/api/") and not (user := self.user()):
             return self.send_json(401, {"error": "Please log in"})
         elif path == "/api/chat":
-            self.chat()
+            self.chat(user)
         elif path == "/api/chats":
             data = self.read_json() or {}
-            chat = store.create_chat(data.get("title", ""))
+            chat = store.create_chat(user, data.get("title", ""))
             if not chat:
                 return self.send_json(400, {"error": "Too many saved chats. Delete some first."})
             self.send_json(200, {"id": chat["id"], "title": chat["title"]})
         elif m := re.fullmatch(r"/api/chats/([0-9a-f]{16})/(rename|delete)", path):
             data = self.read_json() or {}
             if m[2] == "rename":
-                ok = store.rename_chat(m[1], data.get("title", ""))
+                ok = store.rename_chat(user, m[1], data.get("title", ""))
             else:
-                ok = store.delete_chat(m[1])
+                ok = store.delete_chat(user, m[1])
             self.send_json(200 if ok else 404, {"ok": ok})
         elif path == "/api/memory":
             data = self.read_json()
             if not data or not isinstance(data.get("memory"), list):
                 return self.send_json(400, {"error": "Bad request"})
-            self.send_json(200, {"memory": store.set_memory(data["memory"])})
+            self.send_json(200, {"memory": store.set_memory(user, data["memory"])})
         else:
             self.send(404, b"Not found")
 
@@ -447,21 +481,20 @@ class Handler(BaseHTTPRequestHandler):
             if count >= MAX_FAILS and time.time() - since < LOCK_SECONDS:
                 return self.send_json(429, {"error": "Too many tries. Wait a minute."})
         data = self.read_json() or {}
-        password = str(data.get("password", ""))
-        good = hmac.compare_digest(
-            hash_password(password, CONFIG["salt"], CONFIG["rounds"]), CONFIG["hash"]
-        )
-        if not good:
+        name = users.check_password(people(), data.get("name", ""), data.get("password", ""))
+        if not name:
             with FAILS_LOCK:
                 count, since = FAILS.get(ip, (0, 0))
                 if time.time() - since >= LOCK_SECONDS:
                     count = 0
                 FAILS[ip] = (count + 1, time.time())
             time.sleep(1)  # slows down guessing
-            return self.send_json(401, {"error": "Wrong password"})
+            # The same message for a wrong name or a wrong password, so a
+            # stranger can't find out which names exist.
+            return self.send_json(401, {"error": "Wrong name or password"})
         with FAILS_LOCK:
             FAILS.pop(ip, None)
-        cookie = f"{COOKIE}={make_token()}; Path=/; Max-Age={SESSION_HOURS * 3600}; {COOKIE_FLAGS}"
+        cookie = f"{COOKIE}={make_token(name)}; Path=/; Max-Age={SESSION_HOURS * 3600}; {COOKIE_FLAGS}"
         self.send_json(200, {"ok": True}, {"Set-Cookie": cookie})
 
     def models(self, phone):
@@ -478,7 +511,7 @@ class Handler(BaseHTTPRequestHandler):
         except (urllib.error.URLError, OSError, ValueError):
             self.send_json(502, {"error": unreachable(phone)})
 
-    def chat(self):
+    def chat(self, user):
         data = self.read_json()
         if not data or not isinstance(data.get("messages"), list):
             return self.send_json(400, {"error": "Bad request"})
@@ -499,7 +532,7 @@ class Handler(BaseHTTPRequestHandler):
         if problem := not_tunnel(url):
             return self.send_json(502, {"error": problem})
         model = str(data.get("model") or DEFAULT_MODEL)
-        prompt = build_prompt(messages, store.get_memory())
+        prompt = build_prompt(messages, store.get_memory(user))
         body = json.dumps({"model": model, "messages": prompt, "stream": True}).encode()
         req = urllib.request.Request(
             url + "/api/chat", body, {"Content-Type": "application/json"}
@@ -538,7 +571,7 @@ class Handler(BaseHTTPRequestHandler):
             # Save the chat, with the answer so far (also when it was stopped).
             text = "".join(answer)
             if chat_id and text:
-                store.save_messages(chat_id, messages + [{"role": "assistant", "content": text}])
+                store.save_messages(user, chat_id, messages + [{"role": "assistant", "content": text}])
         self.close_connection = True
 
 
@@ -608,6 +641,7 @@ def main():
         server.tls = tls_context(CERT_FILE, KEY_FILE)
     scheme = "https" if TLS else "http"
     print(f"Chat page running on port {LISTEN_PORT} ({scheme}). Chats are saved in {store.DATA_DIR}")
+    print(f"  {len(people())} people can log in (python3 webchat/users.py list)")
     for name, url in PHONES.items():
         print(f"  Phone {name}: Ollama at {url}")
     print(f"Open {scheme}://<Pi's IP>:{LISTEN_PORT} on a device on your home Wi-Fi. Ctrl+C stops it.")

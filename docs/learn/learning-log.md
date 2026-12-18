@@ -3,6 +3,32 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 19 Dec 2026: one Guru login per person
+
+- **Concept:** *authentication* answers "who are you?" (name and password);
+  *authorization* answers "what may you see?" (only your own chats and
+  Memory). The second only works if the server takes your identity from
+  something it signed itself, the login cookie, and never from a name the
+  browser could just type. Also: sharing one password between people means
+  the password can't tell them apart, so it keeps strangers out but doesn't
+  keep friends out of each other's chats.
+- **How we built it:** `webchat/users.py` keeps a salted hash for each person
+  in `~/.config/private-ai-chat/users.json`. The login cookie now carries the
+  name, signed together with that person's salt, so a changed password or a
+  removed person logs their browsers out. Every `store.py` function needs the
+  name and only opens `users/NAME/`. `users.py migrate NAME` gave the old
+  single password and the old shared chats (`users/default/`) to one person.
+  The login page asks for a name; Settings shows who is logged in. Tests
+  check that a second person sees none of the first person's chats or
+  Memory, even by guessing a chat id.
+- **Try it yourself:** on the Pi, run
+  `python3 webchat/users.py add testfriend --same-password-as YOURNAME`, log
+  in as `testfriend` in a private browser window, and see an empty chat list.
+  Then type *your* name with that same password: you're in your chats. That
+  is the shared-password weakness. Finish with
+  `python3 webchat/users.py remove testfriend` and reload the private
+  window: it's back at the login page.
+
 ## 19 Dec 2026: a visual README anyone can follow
 
 - **Concept:** GitHub shows a README as a *sanitised* page: it removes

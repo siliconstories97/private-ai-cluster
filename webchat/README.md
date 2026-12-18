@@ -1,8 +1,8 @@
 # Guru: the web chat page (on the Pi)
 
 A small chat page that the Pi serves on your home Wi-Fi. You open it in a
-browser (on your phone, laptop or the Pi itself), log in with a password, and
-chat with the model on one of your phones. Answers appear word by word as
+browser (on your phone, laptop or the Pi itself), log in with your own name
+and password, and chat with the model on one of your phones. Answers appear word by word as
 they are made. With several phones, a menu at the top picks the phone, with a
 green dot for phones that answer and a red dot for phones that are down.
 
@@ -26,8 +26,11 @@ Why it is built this way:
 - **Ollama stays hidden.** Only the Pi talks to Ollama, through the SSH tunnel
   you already use. We still never set `OLLAMA_HOST=0.0.0.0`.
 - **Nothing to install.** It uses only Python, which the Pi already has.
-- **Password is never stored.** Only a salted hash is kept, in
-  `~/.config/private-ai-chat/config.json`, outside this repo.
+- **One login per person.** Each person logs in with their own name and sees
+  only their own chats and Memory. Nobody can sign up: you add people on the
+  Pi with `users.py` (see [People and logins](#people-and-logins)).
+- **Passwords are never stored.** Only a salted hash of each one is kept, in
+  `~/.config/private-ai-chat/users.json`, outside this repo.
 - **Chats stay in your browser tab.** The server does not save or log them.
   "New chat" or closing the tab forgets the conversation.
 
@@ -35,9 +38,9 @@ Why it is built this way:
 
 | File | What it does |
 |---|---|
-| `server.py` | The web server. Checks the password and passes chats to Ollama. |
-| `store.py` | Saves chats and the Memory list as files on the Pi. |
-| `set_password.py` | Sets or changes the chat password. |
+| `server.py` | The web server. Checks who is logging in and passes chats to Ollama. |
+| `store.py` | Saves each person's chats and Memory list as files on the Pi. |
+| `users.py` | Adds and removes people, and sets their passwords. |
 | `static/` | The login and chat pages: `chat.html`, `app.js` (chat logic), `markdown.js` (formats answers), `style.css` (look, light and dark), `theme.js` (remembers your theme). |
 
 ## First-time setup
@@ -52,16 +55,17 @@ git pull
 ls webchat
 ```
 
-You should see `README.md  server.py  set_password.py  static`.
+You should see `README.md  server.py  static  store.py  users.py`.
 
-**2. Pi: choose a password.**
+**2. Pi: add yourself.**
 
 ```bash
-python3 webchat/set_password.py
+python3 webchat/users.py add YOURNAME
 ```
 
-It asks twice; typing is hidden. Use at least 10 characters, different from
-your phone or SSH password. You should see `Password saved (as a hash) in ...`.
+Pick a short login name (letters, digits, `-` or `_`). It asks for a
+password twice; typing is hidden. Use at least 10 characters, different from
+your phone or SSH password. You should see `Added 'yourname'. ...`.
 
 **3. Make sure the tunnels are open.** Phone(s): `sshd` and `ollama serve`
 running in Termux. Pi: if you installed the tunnel service from
@@ -96,7 +100,8 @@ The first number, for example `192.168.1.50`, is the Pi's Wi-Fi address.
 
 **6. Open the page.** On any device on the same Wi-Fi, open
 `http://192.168.1.50:8080` (use your number). On the Pi itself,
-`http://localhost:8080` also works. Log in and ask something short.
+`http://localhost:8080` also works. Log in with your name and password, and
+ask something short.
 Once HTTPS is on ([guide](../docs/guides/https-at-home.md)), use `https://`
 instead.
 
@@ -115,9 +120,44 @@ These choices are saved in that browser only.
 refresh or on another device you find it in the chat list (the ☰ button on
 a phone or iPad, always visible on a wide screen). You can rename or delete
 chats there. In Settings > Memory you can list things Guru should always
-know; "Remember" under one of your messages adds it there. These files live
-in `~/.local/share/private-ai-chat/`, outside the repo, readable only by
-you. To back them up, copy that folder.
+know; "Remember" under one of your messages adds it there. Each person has
+their own chats and Memory, in `~/.local/share/private-ai-chat/users/NAME/`,
+outside the repo, readable only by your Pi user. Settings shows who is logged
+in, above **Log out**. To back everything up, copy that folder.
+
+## People and logins
+
+Each person who uses Guru has their own login name and password. Only
+someone on the Pi can add a person. All of these run on the **Pi**, in
+`~/projects/private-ai-cluster`, and need no restart of Guru:
+
+| Command | What it does |
+|---|---|
+| `python3 webchat/users.py list` | Shows everyone who can log in. |
+| `python3 webchat/users.py add NAME` | Adds a person; asks for their password. |
+| `python3 webchat/users.py add NAME --same-password-as OTHER` | Adds a person with the same password as OTHER, without typing it. |
+| `python3 webchat/users.py password NAME` | Changes a password. That person's open browsers are logged out. |
+| `python3 webchat/users.py remove NAME` | Stops NAME logging in and logs them out. Their chats stay on the Pi. |
+
+Names are not case-sensitive: `SiliMan` and `siliman` are the same login.
+
+**Sharing one password.** `--same-password-as` is handy to start, but then the
+password alone doesn't prove *who* someone is: anyone who knows it can type
+another person's name and see their chats. Give each person their own
+password (`users.py password NAME`) before you rely on chats being private.
+
+**Coming from the single-password version.** Before per-person logins there
+was one password and one shared set of chats (in `users/default/`). Guru
+won't start until you run this once, which makes the old password yours and
+moves the old chats and Memory into your own folder:
+
+```bash
+python3 webchat/users.py migrate YOURNAME
+```
+
+You should see `'yourname' now logs in with the old password. The old chats and
+Memory now belong to 'yourname' ...`. Then restart Guru. Every browser has to
+log in once more, now with a name.
 
 To stop the page, press `Ctrl+C` in terminal 2.
 
@@ -186,10 +226,15 @@ Set these in front of the command, for example
   address from `hostname -I` and `:8080`. If the Pi has a firewall (`ufw`),
   allow the port from your home network only, for example
   `sudo ufw allow from 192.168.1.0/24 to any port 8080 proto tcp`.
+- **"Wrong name or password."** Check the name with `python3 webchat/users.py
+  list`. The page says the same for both on purpose, so a stranger can't find
+  out which names exist.
 - **"Too many tries. Wait a minute."** 5 wrong passwords lock logins from that
   device for 60 seconds.
-- **Forgot the password.** Run `python3 webchat/set_password.py` again. This also
-  logs out every browser.
+- **Forgot a password.** Run `python3 webchat/users.py password NAME`. This
+  also logs that person out of every browser.
+- **The server stops with "users.py migrate" or "users.py add".** Nobody can
+  log in yet. See [People and logins](#people-and-logins).
 
 ## Limits to know
 

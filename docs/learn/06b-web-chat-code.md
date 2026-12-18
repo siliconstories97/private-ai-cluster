@@ -86,21 +86,21 @@ the hash back into the password. A *salt* (random text mixed in) makes two
 equal passwords give different hashes, and running the hash many times
 (*rounds*) makes guessing slow.
 
-**In our code.** `set_password.py` uses PBKDF2 with a random salt and 300,000
-rounds and saves only `salt`, `rounds` and `hash` to
-`~/.config/private-ai-chat/config.json`. At login, `server.py` hashes what you
+**In our code.** `users.py` uses PBKDF2 with a random salt and 300,000
+rounds and saves only `salt`, `rounds` and `hash` for each person, in
+`~/.config/private-ai-chat/users.json`. At login, `server.py` hashes what you
 typed the same way and compares.
 
 **Try it.** Pi:
 
 ```bash
-ls -l ~/.config/private-ai-chat/config.json
+ls -l ~/.config/private-ai-chat/users.json
 python3 -c "import hashlib; print(hashlib.sha256(b'hello').hexdigest()); print(hashlib.sha256(b'hellp').hexdigest())"
 ```
 
 The file shows `-rw-------`: only you can read it. The two hashes look
 completely different although the words differ by one letter. (Don't print
-your config file here: it holds the cookie key from section 5.)
+`config.json` here: it holds the cookie key from section 5.)
 
 ---
 
@@ -108,11 +108,12 @@ your config file here: it holds the cookie key from section 5.)
 
 **Idea.** HTTP forgets you after each request. After a correct password the
 server gives the browser a *cookie*, a small note the browser sends back every
-time. Ours says "valid until `<time>`", a random number that makes each login
-different, and a *signature* (HMAC) made with a secret key only the server
-knows. If anyone edits the note, the signature no longer matches.
+time. Ours says *who* you are, "valid until `<time>`", a random number that
+makes each login different, and a *signature* (HMAC) made with a secret key
+only the server knows. If anyone edits the note (say, to change the name), the
+signature no longer matches.
 
-**In our code.** `make_token()` and `token_ok()` in `server.py`. The cookie is
+**In our code.** `make_token()` and `token_user()` in `server.py`. The cookie is
 `HttpOnly` (page scripts can't read it) and `SameSite=Strict` (other websites
 can't make your browser use it), plus `Secure` once HTTPS is on. It lasts 12
 hours. "Log out" puts the cookie on a logged-out list (`revoke()`), so even a
@@ -122,7 +123,7 @@ copy of it stops working.
 
 ```bash
 curl -i -X POST http://localhost:8080/api/chat -H 'Content-Type: application/json' -d '{"messages":[]}'
-curl -i http://localhost:8080/api/models -H 'Cookie: chat_session=9999999999.fake'
+curl -i http://localhost:8080/api/models -H 'Cookie: chat_session=yourname.9999999999.ab.fake'
 ```
 
 Both answer `401`: no cookie, then a forged one. In a computer's browser
@@ -176,14 +177,45 @@ the 6th says "Too many tries. Wait a minute."
 
 ---
 
+## 8. One login per person (authentication and authorization)
+
+**Idea.** Two different questions. *Authentication* asks "who are you?": the
+name and password at the login page. *Authorization* asks "what may you
+see?": here, only your own chats and Memory. A login is only useful if every
+later request is checked against it, so the server must decide whose files to
+open from the signed cookie, never from anything the browser could just type.
+
+**In our code.** `users.py` keeps one hash per person in `users.json`. At
+login, `check_password()` returns the person's name, and `make_token(name)`
+signs that name into the cookie. On every request, `Handler.user()` reads the
+name back out of the checked cookie, and every `store.py` function needs that
+name to find the person's own folder, `users/NAME/`. A chat id from another
+person's folder simply isn't found (404). Names may only use `a-z 0-9 - _`,
+so a name can never be a path like `../siliman`. A wrong name and a wrong
+password get the same answer, so strangers can't learn which names exist.
+
+**Try it.** Pi: add a test person, log in as them on another browser, and
+check that the chat list and Settings > Memory are empty. Then remove them:
+
+```bash
+python3 webchat/users.py add testfriend --same-password-as YOURNAME
+python3 webchat/users.py remove testfriend
+```
+
+After `remove`, reload their page: it goes back to the login page.
+
+---
+
 ## What this doesn't protect yet
 
 - The page uses `http`, so on the Wi-Fi the traffic isn't encrypted. That is
   fine at home to start; `https`, or a VPN like Tailscale for use away from
   home, is a later step.
-- "Log out" ends that device's session on the server too. To log out *every* device,
-  run `set_password.py` again: it makes a new key, so all old cookies stop
-  working.
+- "Log out" ends that device's session on the server too. To log one person
+  out of *every* device, change their password with `users.py password NAME`:
+  their cookies were signed with the old salt, so they all stop working.
+- People who share one password can type each other's names. Separate
+  passwords are what make chats truly private.
 
 ## A good habit
 
