@@ -1,6 +1,6 @@
 # Project context: Private AI Server
 
-_Snapshot: 13 December 2026, late night (IST)_
+_Snapshot: 18 December 2026, afternoon (IST)_
 
 ## Goal
 Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspberry Pi. Next, grow it into a small cluster of phone AI servers (2 more spare phones planned). Later, explore cybersecurity practice on my own devices.
@@ -22,9 +22,9 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 ## Current status
 Working end to end. A test question sent from the Pi through the tunnel was answered by `gemma3:1b` on the phone.
 - Test result: about 8.8 s total, 3.3 s of it loading the model, about 7 tokens per second.
-- 7 of 10 tasks done (see table). SSH to the phone (`node1`) now accepts keys only; password login is refused. The web chat page (now called Guru, with saved chats and a Memory list) works on the real Pi and phone.
+- 8 of 10 tasks done (see table). SSH to the phone (`node1`) now accepts keys only; password login is refused. The web chat page (now called Guru, with saved chats and a Memory list) works on the real Pi and phone.
 - `node1` is moved to the multi-phone setup and `ai-status` shows it UP. The Pi's own Ollama is removed.
-- Auto-start is half working: the Pi tunnel service works, but after a phone reboot the boot script did not run, so `sshd` and `ollama serve` had to be started by hand.
+- Auto-start works: after a phone reboot (and one unlock) Termux:Boot starts `sshd` and `ollama serve`, and after a Pi reboot the tunnel comes back by itself. `ai-status` showed node1 UP after both, with nothing started by hand.
 
 ## Decisions made
 - **Keep stock Android + Termux** for now. Wiping the phone (LineageOS, postmarketOS) was discussed and postponed: no beginner-friendly build for this phone, and a flashing mistake can brick it.
@@ -37,7 +37,8 @@ Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels,
 ## Lessons learned
 - Locking the phone screen dropped the SSH session and stopped a download. Do big downloads directly in Termux with `termux-wake-lock`, Termux battery set to Unrestricted, phone on charger.
 - The default Termux mirror was very slow (about 2.7 kB/s); `termux-change-repo` switches mirror.
-- Run `sshd` on the phone again after a restart of Termux, before connecting from the Pi.
+- Run `sshd` on the phone again after a restart of Termux, before connecting from the Pi. (Now done by the boot script at phone startup.)
+- OnePlus blocks apps from starting at boot until they are allowed under Settings > **Auto launch**. Running a script by hand only proves the script works, not the thing that starts it.
 - Ollama was also installed on the Pi and held port 11434, so the Pi answered instead of node1 even with the phone off. Keep the Pi's own Ollama disabled (`sudo systemctl disable --now ollama`) unless it gets its own port as a separate node. `ai-tunnel` and `ai-status` now check that the port is held by `ssh`.
 
 ## Commands that work
@@ -65,11 +66,12 @@ Pi, all phones at once (after `docs/many-phones.md`):
 ai-status
 ```
 
-## Auto-start (in progress)
+## Auto-start (done)
 - `scripts/phone/start-ai-server`: Termux:Boot script that starts `sshd` and `ollama serve` when the phone boots.
 - `scripts/pi/ai-tunnel@.service` + `scripts/pi/ai-tunnel`: systemd template service on the Pi, one tunnel per phone (`ai-tunnel@node1`, ...), kept up with `autossh`. Uses the `Host NAME` entry in `~/.ssh/config` and the port from `phones.conf`. Replaced the single-phone `ai-tunnel.service` (migration in `docs/many-phones.md` Part A).
 - Installed: autossh on the Pi, `ai-tunnel@node1` enabled; boot script in `~/.termux/boot/` on node1, and running it by hand works.
-- Reboot test failed on 13 Dec: after restarting and unlocking the phone, the boot script did not run. Likely causes: Termux:Boot not installed from F-Droid or never opened once, or OnePlus auto-launch / battery limits stopping it. Check `~/ai-server-boot.log` after a reboot: no new "boot script started" line means Termux:Boot never ran it.
+- First reboot test (13 Dec) failed: OnePlus blocked Termux:Boot from starting. Fixed on 18 Dec by allowing **Auto launch** (startup launch and launch in background) for Termux and Termux:Boot. Reboot tests of the phone and of the Pi then both passed.
+- To check after a reboot: `tail -5 ~/ai-server-boot.log` on the phone (a new "boot script started" line means it ran), and `ai-status` on the Pi.
 - Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn/05-auto-start.md`. Needed "Switch SSH to keys only" (`docs/ssh-keys-only.md`), which is done.
 
 ## Plan and ETAs
@@ -83,15 +85,14 @@ ai-status
 | Compare 1B and 3B models | In progress (gemma3:4b pulled) | 19 Dec 2026 | |
 | Switch SSH to keys only | Done | 20 Dec 2026 | 13 Dec 2026 |
 | Build web chat page on Pi | Done | 24 Dec 2026 | 13 Dec 2026 |
-| Auto-start server and tunnel | In progress (Pi side works; phone boot script did not run at reboot) | 27 Dec 2026 | |
+| Auto-start server and tunnel | Done | 27 Dec 2026 | 18 Dec 2026 |
 | Support several phones (cluster) | In progress (node1 migrated and UP; node2, node3 to add) | 31 Dec 2026 | |
 
 Live tracker: https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV
 
 ## Next steps
-1. Fix the phone auto-start: check Termux:Boot is installed from F-Droid and opened once, allow auto-launch and set Termux and Termux:Boot battery to Unrestricted in OnePlus settings, then repeat the reboot test (`docs/auto-start.md` Part 4).
-2. Compare `gemma3:4b` with `gemma3:1b` on node1 (speed, RAM, answer quality) and record the results in the tracker notes.
-3. Add the two spare phones as `node2` and `node3` (`docs/many-phones.md` Part B).
+1. Compare `gemma3:4b` with `gemma3:1b` on node1 (speed, RAM, answer quality) and record the results in the tracker notes.
+2. Add the two spare phones as `node2` and `node3` (`docs/many-phones.md` Part B).
 
 ## Future ideas (not started)
 Also in the tracker, sheet "Future ideas". No work on these yet.

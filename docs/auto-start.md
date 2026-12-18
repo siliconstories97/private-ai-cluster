@@ -19,7 +19,7 @@ Do the parts in order and check each step before the next.
 
 1. **Phone:** install **Termux:Boot** from **F-Droid**. It must come from the same place as Termux (F-Droid), or Android will not let them work together.
 2. **Phone:** open the Termux:Boot app once, then close it. This tells Android it may run at boot. You should see a short text screen; that is all it shows.
-3. **Phone:** in Android Settings > Apps > Termux:Boot > Battery, choose **Unrestricted** (Termux itself is already set this way).
+3. **Phone:** allow both Termux and Termux:Boot to start by themselves. On OnePlus (OxygenOS), open the **Auto launch** settings (search "auto launch" in Settings) and turn on **startup launch** and **launch in background** for both apps. On other phones, set both apps' battery use to **Unrestricted** in Android Settings > Apps > (app) > Battery. Without this, OnePlus quietly blocks the boot script; that is what happened on our first reboot test.
 
 ## Part 2: phone, add the boot script
 
@@ -103,7 +103,7 @@ You should see a `Removed ...` line and nothing else. Your first phone keeps por
 
 - **Pi:** `ai-status` shows which phone is `DOWN`. See what its tunnel is doing: `journalctl -u ai-tunnel@NAME -n 30`. `is not in .../phones.conf` means the label is missing from the phone list; `Permission denied` means key login is not working; `Connection refused` or `timed out` means sshd is not running on the phone, or the IP changed.
 - **Phone:** read `~/ai-server-boot.log` and `~/ollama.log`.
-- **Phone:** if the boot script never ran, open Termux:Boot once more and check its battery setting.
+- **Phone:** if the boot script never ran (no new `boot script started` line in `~/ai-server-boot.log` after a reboot), check the OnePlus **Auto launch** setting for Termux and Termux:Boot first, then open Termux:Boot once more and check its battery setting.
 
 ## How to undo
 

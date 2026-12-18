@@ -3,6 +3,25 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: auto-start passes the reboot test
+
+- **Concept:** an app that starts at boot has to get past several gates.
+  Android needs it from the same store as Termux (F-Droid) and opened once.
+  The phone maker (OnePlus) has its own **Auto launch** list, and apps that
+  aren't on it may not start by themselves. A *log file with timestamps* is
+  how you prove a hidden background job ran: the screen shows nothing, but
+  the log line says what ran and when.
+- **What we did:** checked Termux:Boot was from F-Droid, opened it once,
+  turned on startup launch and launch in background for Termux and
+  Termux:Boot under Auto launch, then rebooted. `~/ai-server-boot.log`
+  showed `boot script started`, `sshd started` and `ollama serve started`
+  at 14:09, and `ai-status` on the Pi said node1 UP. After `sudo reboot`
+  on the Pi, `ai-status` said UP again. Nothing was started by hand.
+- **Try it yourself:** on the Pi, run
+  `journalctl -u ai-tunnel@node1 --since today | tail -20`. Find where the
+  tunnel lost the phone during its reboot and where it came back. How many
+  seconds was node1 away?
+
 ## 13 Dec 2026: the reboot test that didn't start anything
 
 - **Concept:** on Android, an app can only run at boot if Android lets it.

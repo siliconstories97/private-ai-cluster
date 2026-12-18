@@ -42,7 +42,10 @@ disconnect), systemd's `Restart=always` starts autossh again.
 wasting battery, and Termux is no exception. Three settings keep it alive:
 Termux and Termux:Boot set to **Unrestricted** in Android Settings > Apps >
 (app) > Battery, `termux-wake-lock`, and the phone on its charger. After a
-reboot, Android runs nothing until the phone is unlocked once.
+reboot, Android runs nothing until the phone is unlocked once. Phone makers
+add their own rules on top: on OnePlus, an app may not start by itself at
+all until you allow it under **Auto launch** (startup launch and launch in
+background). That one switch was why our first reboot test did nothing.
 
 ## How this project uses it
 
