@@ -82,6 +82,9 @@ STATIC_FILES = {
     "/style.css": "text/css; charset=utf-8",
     "/icon.svg": "image/svg+xml",
     "/apple-touch-icon.png": "image/png",
+    # The serif font (Source Serif 4), stored here so it works with no internet.
+    "/fonts/source-serif-4.woff2": "font/woff2",
+    "/fonts/source-serif-4-italic.woff2": "font/woff2",
 }
 
 SESSION_HOURS = 12

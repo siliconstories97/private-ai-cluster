@@ -26,6 +26,7 @@ then come back for the next one.
 | 9 | [Memory, and fitting a bigger model](09-memory-and-bigger-models.md) | Why 8 GB isn't 8 GB, quantization, the KV cache, root vs ADB, why pure Linux is hard |
 | 10 | [Automatic checks](10-automatic-checks.md) | Linters, tests, stand-ins for real devices, git hooks, GitHub Actions (CI) |
 | 11 | [Security review](11-security-review.md) | Threat model, attack surface, XSS/CSRF/SSRF/traversal/brute force/prompt injection, what held and what didn't, HTTPS and a home CA |
+| 12 | [Making a page look professional](12-design.md) | Hierarchy, consistency, grouping, design tokens (CSS variables), web fonts, contrast ratio |
 
 The [learning log](learning-log.md) has a short "what you learned" note for
 each piece of work done in this project.
