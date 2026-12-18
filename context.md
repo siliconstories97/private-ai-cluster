@@ -21,7 +21,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 
 ## Current status
 
-Working end to end. Every pull request is checked by GitHub Actions (`scripts/check.sh`). `gemma3:1b` on node1 answers at about 7 tokens/s. 8 of 10 tracker tasks are done. Open tasks: compare gemma3:1b with gemma3:4b, and add node2 and node3.
+Working end to end. Every pull request is checked by GitHub Actions (`scripts/check.sh`). `gemma3:1b` on node1 answers at about 7 tokens/s. 8 of 11 tracker tasks are done. Open tasks: compare gemma3:1b with gemma3:4b, add node2 and node3, and a friend's Tailscale test.
 
 ## Decisions
 
@@ -53,3 +53,4 @@ Working end to end. Every pull request is checked by GitHub Actions (`scripts/ch
 
 1. Compare `gemma3:4b` with `gemma3:1b` on node1 (speed, RAM, answer quality) and record the results in the tracker.
 2. Add the two spare phones as `node2` and `node3` (`docs/guides/many-phones.md` Part B).
+3. A friend tests Guru from their own phone over Tailscale (`docs/guides/tailscale.md` Step 5).
