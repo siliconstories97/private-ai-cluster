@@ -106,6 +106,11 @@ a _single_ untrusted device on the LAN (a guest, a hacked gadget) is enough.
 - Or a **self-signed certificate** on the Python server (more fiddly, browser
   warnings).
 
+**What we chose (18 Dec 2026):** Tailscale-only. Step-by-step in
+[docs/guides/tailscale.md](../guides/tailscale.md). As a safety net, the server
+now prints a loud warning at start-up whenever it is bound to `0.0.0.0`, so an
+open-to-the-LAN setup can't pass unnoticed.
+
 ### 🟢 F2 (Low) — Logging out doesn't actually end the session
 
 **What.** `/api/logout` only tells the browser to drop the cookie

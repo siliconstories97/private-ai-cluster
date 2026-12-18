@@ -34,8 +34,9 @@ each piece of work done in this project.
 `docs/guides/`: [ssh-keys-only.md](../guides/ssh-keys-only.md),
 [auto-start.md](../guides/auto-start.md),
 [many-phones.md](../guides/many-phones.md),
-[max-ram.md](../guides/max-ram.md) and
-[automatic-checks.md](../guides/automatic-checks.md), plus
+[max-ram.md](../guides/max-ram.md),
+[automatic-checks.md](../guides/automatic-checks.md) and
+[tailscale.md](../guides/tailscale.md), plus
 [webchat/README.md](../../webchat/README.md) for the chat page. This folder
 is the only place for the *why*.
 

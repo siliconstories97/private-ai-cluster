@@ -3,6 +3,22 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: fixing F1 — the chat goes Tailscale-only
+
+- **Concept:** *encryption in transit* and *network exposure*. Plain `http://`
+  on a shared Wi-Fi can be read by anyone on it; binding a server to `0.0.0.0`
+  means "listen on every network". A *VPN* like Tailscale gives your own
+  devices a small private, encrypted network, so a service bound to that
+  network's address simply isn't visible to the Wi-Fi.
+- **How we built it:** the chat service now binds to the Pi's Tailscale
+  address (`CHAT_HOST`) instead of `0.0.0.0`, so only your own devices on the
+  tailnet can reach it and the traffic is encrypted. As a safety net, the
+  server prints a loud warning at start-up if it is ever left bound to
+  `0.0.0.0`. Steps are in [docs/guides/tailscale.md](../guides/tailscale.md).
+- **Try it yourself:** run `CHAT_HOST=0.0.0.0 python3 webchat/server.py` and
+  watch the warning appear; run it again with `CHAT_HOST=127.0.0.1` and see it
+  stay quiet. (Stop it with Ctrl+C.)
+
 ## 18 Dec 2026: trying to hack our own cluster (first security review)
 
 - **Concept:** a *threat model* names what you protect and who from; the

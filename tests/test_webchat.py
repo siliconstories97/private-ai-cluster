@@ -78,6 +78,22 @@ class PhonesConfTests(unittest.TestCase):
                 server.load_phones(self.conf(text), "")
 
 
+class BindWarningTests(unittest.TestCase):
+    """bind_warning() nudges you away from opening the chat to the whole LAN."""
+
+    def test_wide_open_bind_is_warned(self):
+        for host in ("0.0.0.0", "::"):
+            with self.subTest(host=host):
+                msg = server.bind_warning(host)
+                self.assertIn("WARNING", msg)
+                self.assertIn("tailscale", msg.lower())
+
+    def test_private_bind_is_quiet(self):
+        for host in ("127.0.0.1", "100.101.102.103"):
+            with self.subTest(host=host):
+                self.assertEqual(server.bind_warning(host), "")
+
+
 class PromptTests(unittest.TestCase):
     """build_prompt() decides what the model is sent."""
 
