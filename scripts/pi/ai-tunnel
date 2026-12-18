@@ -65,6 +65,10 @@ fi
 echo "Tunnel for $NAME: Pi 127.0.0.1:$PORT -> $NAME localhost:11434"
 # Retry even if the very first connection fails (phone still booting).
 export AUTOSSH_GATETIME=0
+# Never wait more than 30 s between retries. Without this, autossh waits
+# longer after each failure (up to 10 min), so a phone that comes back
+# could sit unused for minutes.
+export AUTOSSH_POLL=30
 exec "$AUTOSSH" -M 0 -N \
   -o BatchMode=yes \
   -o ServerAliveInterval=30 \

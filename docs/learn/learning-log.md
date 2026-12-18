@@ -3,6 +3,30 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: the phone was on the Wi-Fi, but the server was gone
+
+- **Concept:** "can't reach the phone" has layers. `ping` answering means
+  the phone is on the network. `Connection refused` on port 8022 means the
+  phone is there but *no program listens* on that door: Android had closed
+  Termux, and `sshd` and Ollama went with it. Unlocking the phone doesn't
+  restart programs. Android closes apps to save battery, and also when
+  memory runs short: Ollama was writing a long answer when it stopped.
+  Two smaller lessons: autossh waits longer after each failure (up to 10
+  minutes) unless told otherwise, and `pgrep -f "ollama serve"` also matched
+  *a command that only mentioned those words*, so the script skipped starting
+  Ollama.
+- **How we fixed it:** phone settings that protect Termux (Unrestricted
+  battery, standby saver off, Termux locked in Recents) and a watchdog:
+  `termux-job-scheduler` asks Android to run the start script every 15
+  minutes, even after Termux was closed. On the Pi, `AUTOSSH_POLL=30` caps
+  the wait between retries at 30 seconds, and `ai-status` now tells
+  "SSH not running" apart from "unreachable". The script's check is now
+  anchored (`^([^ ]*/)?ollama serve`), so it only matches Ollama itself.
+- **Try it yourself:** on the Pi, run `ping -c 3 PHONE_IP` and then
+  `nc -zv PHONE_IP 8022`. With Termux running you get replies and
+  "succeeded"; after `pkill sshd` in Termux, ping still answers but `nc`
+  says "refused". Same phone, different layer. Start `sshd` again after.
+
 ## 18 Dec 2026: the chat page that didn't come back
 
 - **Concept:** a program you start in a terminal lives only as long as that

@@ -38,6 +38,7 @@ Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels,
 - Locking the phone screen dropped the SSH session and stopped a download. Do big downloads directly in Termux with `termux-wake-lock`, Termux battery set to Unrestricted, phone on charger.
 - The default Termux mirror was very slow (about 2.7 kB/s); `termux-change-repo` switches mirror.
 - Run `sshd` on the phone again after a restart of Termux, before connecting from the Pi. (Now done by the boot script at phone startup.)
+- Android can close Termux after the screen locks or when memory is short (it happened during a long answer). The phone stays on the Wi-Fi but sshd and Ollama are gone (`Connection refused` on 8022). Protection and a 15-minute watchdog: `docs/auto-start.md` Part 5. If Termux is closed, type `sshd` in Termux, then from the Pi: `ssh node1 ~/.termux/boot/start-ai-server`.
 - OnePlus blocks apps from starting at boot until they are allowed under Settings > **Auto launch**. Running a script by hand only proves the script works, not the thing that starts it.
 - Ollama was also installed on the Pi and held port 11434, so the Pi answered instead of node1 even with the phone off. Keep the Pi's own Ollama disabled (`sudo systemctl disable --now ollama`) unless it gets its own port as a separate node. `ai-tunnel` and `ai-status` now check that the port is held by `ssh`.
 

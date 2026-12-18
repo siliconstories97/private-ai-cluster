@@ -18,7 +18,10 @@ fi
 # Start Ollama in the background if it is not already running.
 # It listens on localhost only (we never set OLLAMA_HOST=0.0.0.0),
 # so it can only be reached through the SSH tunnel.
-if ! pgrep -f "ollama serve" > /dev/null; then
+# The pattern must match the start of the command line (optionally with a
+# folder in front), so a command that only *mentions* "ollama serve", such as
+# an ssh command running this script, is not mistaken for Ollama itself.
+if ! pgrep -f '^([^ ]*/)?ollama serve' > /dev/null; then
   nohup ollama serve >> "$HOME/ollama.log" 2>&1 &
   echo "$(date) ollama serve started" >> "$LOG"
 fi

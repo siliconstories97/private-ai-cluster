@@ -99,9 +99,34 @@ You should see a `Removed ...` line and nothing else. Your first phone keeps por
 2. **Pi:** run `ai-status` again. You should see the phone `UP`, without having started anything by hand.
 3. **Pi:** restart the Pi with `sudo reboot`, wait for it to come back, and run `ai-status` again.
 
+## Part 5: keep Termux running (phone)
+
+Android closes background apps to save battery and memory, and OnePlus is
+strict about it. When it closes Termux, `sshd` and Ollama stop with it, even
+though the phone stays on the Wi-Fi. `ai-status` then says
+`phone is on the Wi-Fi, but SSH is not running on it`. Unlocking the phone
+does not bring them back. These settings make it rare, and the watchdog
+brings the server back if it happens anyway.
+
+1. **Phone:** Settings > Apps > Termux (and Termux:Boot) > Battery: **Unrestricted** (or "Don't optimize").
+2. **Phone:** Settings > Battery > Advanced: turn off **Sleep standby optimization** and any "adaptive" or "deep" optimization your OxygenOS version has.
+3. **Phone:** open the recent-apps screen, tap Termux's menu (or long-press its card) and choose **Lock**. A locked app is the last one OnePlus closes.
+4. **Phone:** pull down the notifications. Termux's notification should say the wake lock is held. If not, run `termux-wake-lock` in Termux.
+5. **Phone:** keep it on the charger. Android is gentler with apps while charging.
+6. **Phone, watchdog:** install the **Termux:API** app from F-Droid, then in Termux:
+   ```bash
+   pkg install termux-api
+   termux-job-scheduler --job-id 1 --period-ms 900000 --persisted true \
+     --script ~/.termux/boot/start-ai-server
+   termux-job-scheduler --pending
+   ```
+   This asks Android itself to run the start script every 15 minutes (the shortest period Android allows), even after Termux was closed, and to keep the schedule after a reboot. The script only starts what is not running, so running it often is safe. The last command should list job 1.
+
+Big answers use a lot of memory, which also makes Android close apps. If it keeps happening during long chats, use `gemma3:1b` rather than `gemma3:4b`.
+
 ## If something goes wrong
 
-- **Pi:** `ai-status` shows which phone is `DOWN`. See what its tunnel is doing: `journalctl -u ai-tunnel@NAME -n 30`. `is not in .../phones.conf` means the label is missing from the phone list; `Permission denied` means key login is not working; `Connection refused` or `timed out` means sshd is not running on the phone, or the IP changed.
+- **Pi:** `ai-status` shows which phone is `DOWN`. See what its tunnel is doing: `journalctl -u ai-tunnel@NAME -n 30`. `is not in .../phones.conf` means the label is missing from the phone list; `Permission denied` means key login is not working; `Connection refused` means the phone is there but sshd is not running (Android closed Termux: see Part 5); `timed out` or `No route to host` means the phone is off, asleep or the IP changed. The tunnel retries every 30 seconds, so it reconnects within about half a minute of the phone coming back.
 - **Phone:** read `~/ai-server-boot.log` and `~/ollama.log`.
 - **Phone:** if the boot script never ran (no new `boot script started` line in `~/ai-server-boot.log` after a reboot), check the OnePlus **Auto launch** setting for Termux and Termux:Boot first, then open Termux:Boot once more and check its battery setting.
 
