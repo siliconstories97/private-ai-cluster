@@ -1,4 +1,4 @@
-# Project context: Private AI Server
+# Project context: Private AI Cluster
 
 _Snapshot: 18 December 2026, afternoon (IST)_
 
@@ -30,7 +30,7 @@ Working end to end. A test question sent from the Pi through the tunnel was answ
 - **Keep stock Android + Termux** for now. Wiping the phone (LineageOS, postmarketOS) was discussed and postponed: no beginner-friendly build for this phone, and a flashing mistake can brick it.
 - **More RAM for bigger models (18 Dec, researched, not started):** 7 GB free is impossible (Linux sees 7.3 GiB total). Pure Linux and custom ROMs are not realistic on the Nord 2. Plan: no-root steps first (shorter context, 8-bit KV cache, one model at a time, ADB debloat, phantom process killer off), aiming at `llama3.1:8b` (~5.4 GB). Root only later, preferably on a spare phone. Details: `docs/max-ram.md`; concepts: `docs/learn/09-memory-and-bigger-models.md`.
 - Security practice for now: NetHunter Rootless through Termux, or tools on the Pi. Wi-Fi monitor mode does not work on the rootless route; a USB Wi-Fi adapter on the Pi is the better way later.
-- Project files live in a private GitHub repo: siliconstories97/private-ai-server. The live tracker is a Claude artifact; the `.xlsx` in the repo is a snapshot and must be re-downloaded to refresh.
+- Project files live in a private GitHub repo: siliconstories97/private-ai-cluster (renamed from private-ai-server on 18 Dec; GitHub redirects the old URL). The Pi folder is still `~/projects/private-ai-server`, on purpose, because the web chat service and the docs point at that path. The live tracker is a Claude artifact; the `.xlsx` in the repo is a snapshot and must be re-downloaded to refresh.
 
 ## Learning guide
 Beginner concept guide in `docs/learn/` (big picture, Ollama, SSH keys, tunnels, auto-start, web chat, many phones, real devices, memory and bigger models), the only place for concept notes, each chapter with a "try it yourself" exercise. `docs/learn/learning-log.md` gets a "what you learned" note for each piece of work.

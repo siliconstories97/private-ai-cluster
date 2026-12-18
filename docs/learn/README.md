@@ -1,4 +1,4 @@
-# Learning guide: how the private AI server works
+# Learning guide: how the private AI cluster works
 
 This folder explains the ideas behind this project, one idea per chapter.
 Each chapter has three parts:

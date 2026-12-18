@@ -3,6 +3,25 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: renaming the project to private-ai-cluster
+
+- **Concept:** a project's *name* and its *paths* are different things. The
+  name is what people read (README title, GitHub repo name). A path is an
+  address that programs use to find files, like `~/projects/private-ai-server`
+  in the web chat service. Change a name freely; change a path only together
+  with everything that points at it. GitHub keeps redirecting the old repo
+  URL after a rename, and `git remote set-url` points your local copy at the
+  new address so you don't rely on that redirect.
+- **How we built it:** the README, `context.md`, `CLAUDE.md` and the learning
+  guide now say private-ai-cluster. Every `~/projects/private-ai-server` path,
+  the boot script `start-ai-server`, the log `ai-server-boot.log` and the
+  tracker file kept their names, because services and scripts use them. Then
+  the repo was renamed in GitHub's Settings and the Pi's remote URL updated.
+- **Try it yourself:** on the Pi, in the project folder, run `git remote -v`
+  to see where `git push` sends your work. Then run
+  `grep -rn "private-ai-server" . --exclude-dir=.git` and, for each line,
+  decide: is this a name (safe to change) or a path (would break something)?
+
 ## 18 Dec 2026: a README that matches the project
 
 - **Concept:** a repository's `README.md` is its front door. GitHub shows it

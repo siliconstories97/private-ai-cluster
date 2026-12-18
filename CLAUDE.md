@@ -1,4 +1,4 @@
-# Private AI Server: instructions for Claude Code
+# Private AI Cluster: instructions for Claude Code
 
 Read `context.md` first. It holds the goal, setup, current status, decisions and the plan.
 
@@ -28,6 +28,6 @@ Read `context.md` first. It holds the goal, setup, current status, decisions and
 - Keep `context.md` in step with the tracker.
 
 ## Environment
-- This folder is on the Raspberry Pi (user ironpi), at ~/projects/private-ai-server.
+- This folder is on the Raspberry Pi (user ironpi), at ~/projects/private-ai-server. The folder keeps its old name for now because the Pi services and scripts point at that path; the project itself is called private-ai-cluster.
 - The AI model runs on the phone (OnePlus Nord 2) in Termux.
 - The phone's username and IP are not stored in this repo. Ask me, or check Android Settings > Wi-Fi.
