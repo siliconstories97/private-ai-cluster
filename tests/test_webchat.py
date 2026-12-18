@@ -140,6 +140,57 @@ class MakeCertTests(unittest.TestCase):
                 self.assertNotEqual(self.run_script(bad).returncode, 0)
 
 
+class LogoutTests(unittest.TestCase):
+    """Login cookies, and logging out for real (security finding F2)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.saved = (server.CONFIG, server.REVOKED_FILE, dict(server.REVOKED))
+        server.CONFIG = {"secret": "22" * 32}
+        server.REVOKED_FILE = Path(self.tmp.name) / "revoked.json"
+        server.REVOKED.clear()
+
+    def tearDown(self):
+        server.CONFIG, server.REVOKED_FILE, old = self.saved
+        server.REVOKED.clear()
+        server.REVOKED.update(old)
+        self.tmp.cleanup()
+
+    def test_every_login_gets_its_own_cookie(self):
+        self.assertNotEqual(server.make_token(), server.make_token())
+
+    def test_edited_or_expired_cookies_are_refused(self):
+        token = server.make_token()
+        expires, nonce, sig = token.split(".")
+        self.assertTrue(server.token_ok(token))
+        self.assertFalse(server.token_ok(f"{int(expires) + 999}.{nonce}.{sig}"))  # longer life
+        self.assertFalse(server.token_ok(f"{expires}.{nonce}.{'0' * 64}"))         # fake signature
+        self.assertFalse(server.token_ok(f"{expires}.{sig}"))                      # old format
+        old = f"{int(time.time()) - 1}.{nonce}"
+        self.assertFalse(server.token_ok(f"{old}.{server._sign(old)}"))            # expired
+
+    def test_logged_out_cookie_stops_working_and_others_keep_working(self):
+        ipad, phone = server.make_token(), server.make_token()
+        self.assertTrue(server.revoke(ipad))
+        self.assertFalse(server.token_ok(ipad))
+        self.assertTrue(server.token_ok(phone))
+
+    def test_logout_survives_a_restart(self):
+        token = server.make_token()
+        server.revoke(token)
+        server.REVOKED.clear()                       # what a restart forgets...
+        server.REVOKED.update(server.load_revoked())  # ...and reads back from the file
+        self.assertFalse(server.token_ok(token))
+        self.assertEqual(server.REVOKED_FILE.stat().st_mode & 0o777, 0o600)
+
+    def test_junk_and_expired_entries_are_not_kept(self):
+        self.assertFalse(server.revoke("junk"))
+        self.assertFalse(server.revoke(""))
+        self.assertEqual(server.REVOKED, {})
+        server.REVOKED_FILE.write_text(json.dumps({"old": time.time() - 5, "bad": "x"}))
+        self.assertEqual(server.load_revoked(), {})
+
+
 class PromptTests(unittest.TestCase):
     """build_prompt() decides what the model is sent."""
 
@@ -304,6 +355,17 @@ class ServerTests(unittest.TestCase):
         self.assertIn("SameSite=Strict", self.set_cookie)
         # "Secure" (never sent over plain http) only when the page is https.
         self.assertEqual("Secure" in self.set_cookie, self.scheme == "https")
+
+    def test_logout_really_ends_the_session(self):
+        cookie = self.login(PASSWORD)[2]["Set-Cookie"].split(";")[0]
+        self.assertEqual(self.request("GET", "/api/memory", cookie=cookie)[0], 200)
+        status, _, headers = self.request("POST", "/api/logout", cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertIn("Max-Age=0", headers["Set-Cookie"])
+        # A copy of the cookie kept from before the logout no longer works...
+        self.assertEqual(self.request("GET", "/api/memory", cookie=cookie)[0], 401)
+        # ...but other logged-in devices are not logged out.
+        self.assertEqual(self.api("GET", "/api/memory")[0], 200)
 
     def test_api_needs_login(self):
         for path in ("/api/chats", "/api/memory", "/api/phones", "/api/models"):
