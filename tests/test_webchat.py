@@ -679,6 +679,35 @@ class ServerTests(unittest.TestCase):
                 self.assertIn(b"M3 11 12 3.5 21 11", body)  # the roof
                 self.assertNotIn(old_sparkle, body)
 
+    def test_serif_font_is_served_from_the_pi(self):
+        # The font loads on the login page too, so it needs no cookie. It comes
+        # from the Pi itself, never from the internet, so it works offline.
+        for name in ("source-serif-4.woff2", "source-serif-4-italic.woff2"):
+            with self.subTest(font=name):
+                status, body, headers = self.request("GET", "/fonts/" + name)
+                self.assertEqual((status, headers["Content-Type"]), (200, "font/woff2"))
+                self.assertTrue(body.startswith(b"wOF2"))  # every WOFF2 file starts so
+        css = self.request("GET", "/style.css")[1].decode()
+        self.assertIn('url("/fonts/source-serif-4.woff2")', css)
+        for remote in ("http://", "https://", "@import"):
+            self.assertNotIn(remote, css, "style.css must load nothing from the internet")
+        # The licence file sits beside the fonts but is not served.
+        self.assertEqual(self.request("GET", "/fonts/OFL.txt")[0], 404)
+
+    def test_login_fields_have_visible_labels(self):
+        page = self.request("GET", "/login")[1].decode()
+        self.assertIn("<h1>Welcome back</h1>", page)
+        self.assertIn('<label class="field"><span>Name</span><input name="name"', page)
+        self.assertIn('<label class="field"><span>Password</span><input name="password"', page)
+        self.assertEqual(page.count("<input"), page.count('<label class="field">'))
+
+    def test_settings_are_grouped(self):
+        page = self.api("GET", "/")[1].decode()
+        groups = [g.split("</h4>")[0] for g in page.split("<h4>")[1:]]
+        self.assertEqual(groups, ["Account", "Answers", "Appearance", "Memory"])
+        for radio in ('name="reveal"', 'name="steer"', 'name="theme"'):
+            self.assertIn(radio, page)  # app.js still finds every setting
+
     def test_models_come_from_the_phone(self):
         status, body, _ = self.api("GET", "/api/models")
         self.assertEqual(status, 200)

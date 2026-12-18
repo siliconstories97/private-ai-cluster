@@ -3,6 +3,30 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 19 Dec 2026: a more professional look for Guru ("Warm & friendly")
+
+- **Concept:** a page looks professional through *hierarchy* (the important
+  thing is biggest), *consistency* (one accent colour, one button style),
+  *grouping* (related settings in one card) and readable *contrast* (at
+  least 4.5:1). *Design tokens* (CSS variables such as `--accent`) name each
+  colour once, so a whole new look is mostly a change of values. A *web
+  font* lets the page bring its own typeface. See chapter
+  [12](12-design.md).
+- **How we built it:** first a design review: screenshots of today's
+  screens on a phone and an iPad against a fake phone, and mockups of three
+  looks. You picked "Warm & friendly". `style.css` got new warm tokens for
+  light and dark, flat clay buttons and a serif font (Source Serif 4,
+  stored in `webchat/static/fonts/` and served by `server.py`, so it works
+  offline). The login fields got visible labels, the welcome greets you by
+  name in the middle of the screen, each answer starts with
+  "Guru · model on phone", and Settings is grouped into Account, Answers,
+  Appearance and Memory (full screen on a phone). A new check,
+  `scripts/checks/check_fonts.py`, and new tests guard the fonts, the
+  labels and the groups.
+- **Try it yourself:** chapter [12](12-design.md), exercise 1: change
+  `--accent` in the browser's developer tools and watch every accent
+  change at once.
+
 ## 19 Dec 2026: Create an account and Forgot password
 
 - **Concept:** *self-registration* lets people make their own login instead

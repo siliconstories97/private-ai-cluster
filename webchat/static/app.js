@@ -20,6 +20,7 @@ let chatId = 0;        // goes up on "New chat", so an old answer can't land in 
 let currentId = null;  // the saved chat on screen (made on the Pi at your first message)
 let chats = [];        // the saved chats list: [{id, title, updated}]
 let memory = [];       // the Memory list, shared by all chats and devices
+let me = "";           // who is logged in (from /api/me), for the greeting
 
 // Settings are kept in this browser (localStorage), not on the Pi.
 const stored = (key, allowed) => (allowed.includes(localStorage.getItem(key)) ? localStorage.getItem(key) : allowed[0]);
@@ -29,11 +30,12 @@ const settings = {
   steer: stored("steer", ["interrupt", "queue"]), // what Send does while Guru answers
 };
 
+// Example questions on the welcome screen: [title, rest, icon].
 const EXAMPLES = [
-  ["Explain SSH tunnels", "like I'm a beginner"],
-  ["Write a bash one-liner", "to show free disk space"],
-  ["Give me 3 ideas", "for a Raspberry Pi project"],
-  ["What is a port?", "in two sentences"],
+  ["Explain SSH tunnels", "like I'm a beginner", "i-globe"],
+  ["Write a bash one-liner", "to show free disk space", "i-term"],
+  ["Give me 3 ideas", "for a Raspberry Pi project", "i-bulb"],
+  ["What is a port?", "in two sentences", "i-plug"],
 ];
 
 // ---------- small helpers ----------
@@ -57,10 +59,18 @@ function logoEl() {
   return d;
 }
 
-function row(role) {
+// One message on screen. An answer starts with a small "Guru" line that says
+// which model on which phone wrote it (when we know).
+function row(role, source) {
   thread.querySelector(".welcome")?.remove();
+  thread.classList.remove("empty");
   const r = el("div", "row " + role);
-  if (role === "assistant") r.append(logoEl());
+  if (role === "assistant") {
+    const who = el("div", "byline");
+    who.append(logoEl(), el("b", "", "Guru"));
+    if (source) who.append(el("span", "", source));
+    r.append(who);
+  }
   const b = el("div", "bubble");
   r.append(b);
   thread.append(r);
@@ -120,20 +130,33 @@ function renderAnswer(target, text) {
   target.replaceChildren(window.renderMarkdown(text, copy));
 }
 
+// "Good morning", "Good afternoon" or "Good evening", by this device's clock.
+function greeting() {
+  const h = new Date().getHours();
+  const part = h < 5 ? "evening" : h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+  const name = me ? ", " + me.charAt(0).toUpperCase() + me.slice(1) : "";
+  return `Good ${part}${name}`;
+}
+
 function welcome() {
   const w = el("div", "welcome");
-  w.append(logoEl(), el("h2", "", "Hi, I’m Guru. How can I help?"),
-    el("p", "", "Answers are written on your own phone, not in the cloud."));
+  w.append(el("h2", "", greeting()),
+    el("p", "", "What shall we work on? Answers are written on your own phone, not in the cloud."));
   const chips = el("div", "chips");
-  for (const [title, rest] of EXAMPLES) {
-    const b = el("button", "", title);
+  for (const [title, rest, icon] of EXAMPLES) {
+    const b = el("button");
     b.type = "button";
-    b.append(el("small", "", rest));
+    const i = el("span", "chip-icon");
+    i.innerHTML = `<svg aria-hidden="true"><use href="#${icon}"/></svg>`; // a fixed icon from EXAMPLES
+    const words = el("span", "chip-text");
+    words.append(el("b", "", title), el("small", "", rest));
+    b.append(i, words);
     b.onclick = () => { box.value = `${title} ${rest}`; updateSend(); form.requestSubmit(); };
     chips.append(b);
   }
   w.append(chips);
   thread.replaceChildren(w);
+  thread.classList.add("empty"); // centres the welcome on the screen
 }
 
 // ---------- phones and models ----------
@@ -244,9 +267,9 @@ async function ask(text, bubble) {
     }
   }
 
-  const out = row("assistant");
   const phone = phoneSel.value;
   const model = modelSel.value;
+  const out = row("assistant", `${model} on ${phone}`);
   const live = settings.reveal === "live";
   const indicator = thinking(out, phone);
   toBottom();
@@ -351,7 +374,7 @@ function finish(out, answerEl, answer, info) {
     answerEl.classList.add("reveal"); // "All at once": fade the whole answer in
   }
   const meta = el("div", "meta");
-  const bits = [info.phone, info.model, `${info.seconds.toFixed(1)} s`];
+  const bits = [`${info.seconds.toFixed(1)} s`];
   const s = info.stats;
   if (s?.eval_count && s?.eval_duration) bits.push(`${(s.eval_count / (s.eval_duration / 1e9)).toFixed(1)} tokens/s`);
   if (info.stopped) bits.push(info.stopped);
@@ -371,7 +394,7 @@ function finish(out, answerEl, answer, info) {
 function busy() {
   box.placeholder = controller
     ? (settings.steer === "queue" ? "Add a message, it sends when Guru finishes…" : "Add more, Guru will stop and read it…")
-    : "Ask anything…";
+    : "Ask Guru anything…";
   updateSend();
 }
 function updateSend() {
@@ -642,6 +665,9 @@ async function loadMe() {
   const r = await fetch("/api/me");
   if (!r.ok) return;
   const { user } = await r.json();
+  me = user;
+  const h2 = thread.querySelector(".welcome h2");
+  if (h2) h2.textContent = greeting(); // the welcome was drawn before we knew the name
   document.getElementById("who").textContent = `Logged in as ${user}`;
   document.getElementById("who-initial").textContent = user.charAt(0).toUpperCase();
 }
