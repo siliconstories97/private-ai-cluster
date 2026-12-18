@@ -1,6 +1,6 @@
-# private-ai-server
+# private-ai-cluster
 
-A private AI chat server built from spare phones and a Raspberry Pi. Each
+A private AI cluster built from spare phones and a Raspberry Pi. Each
 phone runs a local AI model (Ollama in Termux). The Pi reaches the phones
 through SSH tunnels and serves **Guru**, a password-protected chat page you
 open from a phone, iPad or laptop on your home Wi-Fi. Nothing leaves the
@@ -64,6 +64,11 @@ spread across phones, a nightly backup) are listed in [`context.md`](context.md)
 | [`scripts/phone/`](scripts/phone/) | Phone scripts: boot script, turn password login off or on |
 | [`scripts/pi/`](scripts/pi/) | Pi scripts and services: `ai-tunnel`, `ai-status`, SSH key setup, systemd units |
 | `private_ai_server_tracker.xlsx` | Task tracker snapshot (sheet "Plan") |
+
+The project was called `private-ai-server` until 18 December 2026. On the Pi
+it still lives in `~/projects/private-ai-server`, because the chat page
+service and the guides point at that path. The tracker file keeps its old
+name too.
 
 ## Hardware
 
