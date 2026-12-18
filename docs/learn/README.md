@@ -20,6 +20,7 @@ then come back for the next one.
 | 4 | [SSH tunnels](04-ssh-tunnels.md) | Reaching a service that is locked to "this device only" |
 | 5 | [Starting things automatically](05-auto-start.md) | Termux:Boot, systemd services and autossh |
 | 6 | [The web chat page](06-web-chat.md) | Web servers, logins, cookies and streaming answers |
+| 6b | [The chat page's code, idea by idea](06b-web-chat-code.md) | Where each web idea lives in `webchat/`, with small exercises |
 | 7 | [From one phone to several](07-many-phones.md) | Labels, one list of phones, ports per phone, systemd templates, health checks |
 | 8 | [Living with real devices](08-real-devices.md) | Reading errors, finding the phone's IP, Android stopping Termux, RAM and CPU, why no GPU |
 | 9 | [Memory, and fitting a bigger model](09-memory-and-bigger-models.md) | Why 8 GB isn't 8 GB, quantization, the KV cache, root vs ADB, why pure Linux is hard |
@@ -27,20 +28,18 @@ then come back for the next one.
 The [learning log](learning-log.md) has a short "what you learned" note for
 each piece of work done in this project.
 
-**Going deeper on the chat page:** [webchat/LEARN.md](../../webchat/LEARN.md)
-walks through the chat page's code idea by idea. It lives next to the code it
-explains.
-
-**Where the step-by-step guides are:** the *how* guides sit one folder up, in
-`docs/`: [ssh-keys-only.md](../ssh-keys-only.md),
-[auto-start.md](../auto-start.md) and [many-phones.md](../many-phones.md),
-plus [webchat/README.md](../../webchat/README.md) for the chat page. This
-folder is the only place for the *why*.
+**Where the step-by-step guides are:** the *how* guides sit next door, in
+`docs/guides/`: [ssh-keys-only.md](../guides/ssh-keys-only.md),
+[auto-start.md](../guides/auto-start.md),
+[many-phones.md](../guides/many-phones.md) and
+[max-ram.md](../guides/max-ram.md), plus
+[webchat/README.md](../../webchat/README.md) for the chat page. This folder
+is the only place for the *why*.
 
 ## How to learn while Claude does the work
 
-- **Read the concept first, then the steps.** Each guide in `docs/` (for
-  example `docs/ssh-keys-only.md`) is the *how*. This folder is the *why*.
+- **Read the concept first, then the steps.** Each guide in `docs/guides/` (for
+  example `docs/guides/ssh-keys-only.md`) is the *how*. This folder is the *why*.
 - **Type the commands yourself** on the phone and the Pi, even when a script
   could do it. Your fingers remember what your eyes skim.
 - **Predict before you run.** Before each command, say out loud what you

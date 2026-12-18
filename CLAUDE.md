@@ -21,11 +21,12 @@ Read `context.md` first. It holds the goal, setup, current status, decisions and
 - I am learning, so for every piece of work: first explain the concepts in plain words, then how we implemented them.
 - Add a short "what you learned" note to `docs/learn/learning-log.md` for each piece of work, with a hands-on "try it yourself" exercise where possible.
 - The concept guide is in `docs/learn/`. Update its chapters when the setup changes. Put concept notes there, not in separate "learn" files elsewhere, so there is one place to learn.
+- Step-by-step ("how to") guides go in `docs/guides/`.
 
 ## Tracker
 - `private_ai_cluster_tracker.xlsx` in this folder is the task tracker (sheet "Plan").
 - When a task is finished, set Status to Done and fill "Done on", then tell me what changed.
-- Keep `context.md` in step with the tracker.
+- The tracker is the only task list. `context.md` is a short snapshot with links: update its status and next steps when tasks change, and don't copy the task table or ideas into it.
 
 ## Environment
 - This folder is on the Raspberry Pi (user ironpi), at ~/projects/private-ai-cluster.

@@ -138,8 +138,8 @@ Repeat for each new phone.
    accidentally reuse a label, it stops with `The name 'node1' is already
    used for ...` and changes nothing.
 3. **New phone:** turn off password login and add the boot script: steps 4
-   to 6 of `docs/ssh-keys-only.md` and Parts 1 and 2 of
-   `docs/auto-start.md`, using the new label.
+   to 6 of `docs/guides/ssh-keys-only.md` and Parts 1 and 2 of
+   `docs/guides/auto-start.md`, using the new label.
 4. **Pi:** start its tunnel and check.
 
    ```bash
@@ -179,5 +179,5 @@ Repeat for each new phone.
   delete its line from `~/.config/private-ai/phones.conf` and its `Host`
   block from `~/.ssh/config`.
 - **Go back to the old single-phone service:** see "How to undo" in
-  `docs/auto-start.md`, then `git checkout` the earlier version of the repo
-  and follow its `docs/auto-start.md` Part 3.
+  `docs/guides/auto-start.md`, then `git checkout` the earlier version of the repo
+  and follow its `docs/guides/auto-start.md` Part 3.

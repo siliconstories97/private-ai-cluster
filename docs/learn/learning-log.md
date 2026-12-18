@@ -3,6 +3,27 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: tidying the repo, one place for each fact
+
+- **Concept:** git keeps every version of every file, so large binary files
+  that change often make a repo heavy. Ours is tiny (about 250 KB of
+  history), so size needed no work. The real risk was **duplication**: the
+  same fact in two files, where one quietly goes stale. Claude reads
+  `context.md` at the start of every session, so a stale fact there gets
+  repeated back to you. The fix is a *single source of truth*: each fact
+  lives in one place, and other files link to it.
+- **How we built it:** `context.md` went from 125 lines to a short snapshot
+  with links. The task table and ideas now live only in the tracker. The
+  step-by-step guides moved to `docs/guides/` (the *how*), next to
+  `docs/learn/` (the *why*). `webchat/LEARN.md` became
+  `docs/learn/06b-web-chat-code.md`, so all concept notes sit in one folder.
+  `git mv` moved the files, so git still knows their history.
+- **Try it yourself:** on the Pi, in `~/projects/private-ai-cluster`, run
+  `git log --follow --oneline docs/guides/auto-start.md`. You should see
+  commits from before the move, because `--follow` tracks a file across
+  renames. Then run `git count-objects -vH` and find `size-pack`: that is
+  the whole history, compressed.
+
 ## 18 Dec 2026: moving the project folder on the Pi
 
 - **Concept:** moving a folder is easy; the hard part is everything that
@@ -67,7 +88,7 @@ first. Each note says the concept, how we built it, and one thing to try.
 - **How we built it:** researched pure Linux (not realistic on this MediaTek
   phone), custom ROMs (none maintained), root (works, but wipes the phone
   and has brick risk) and model-side tricks (free and safe). The plan is in
-  `docs/max-ram.md`: no-root steps first, aiming at `llama3.1:8b` with a
+  `docs/guides/max-ram.md`: no-root steps first, aiming at `llama3.1:8b` with a
   2048-token context, about 5.4 GB.
 - **Try it yourself:** chapter [9](09-memory-and-bigger-models.md),
   exercise 3: work out on paper the largest context that fits.
@@ -172,7 +193,8 @@ first. Each note says the concept, how we built it, and one thing to try.
   page got a chat sidebar (open, rename, delete), "Remember" under your
   messages, and a Memory section in Settings.
 - **Try it yourself:** add "My favourite colour is green" in Settings >
-  Memory, start a new chat and ask "What is my favourite colour?". Then on the Pi run
+  Memory, start a new chat and ask "What is my favourite colour?". Then on
+  the Pi run
   `ls -l ~/.local/share/private-ai-chat/users/default/chats/` to see one
   file per chat, and `python3 -m json.tool` on one of them to read it.
 
@@ -245,7 +267,7 @@ first. Each note says the concept, how we built it, and one thing to try.
   network problem. The log (`journalctl`) is the first place to look.
 - **How we fixed it:** installed autossh (`sudo apt install -y autossh`).
   `ai-tunnel` now checks for autossh first and prints that command,
-  `ai-status` names it as the reason, and `docs/many-phones.md` Part A
+  `ai-status` names it as the reason, and `docs/guides/many-phones.md` Part A
   installs it.
 - **Try it yourself:** run `systemctl show -p NRestarts ai-tunnel@node1` on
   the Pi. That counter is how many times systemd has restarted the tunnel.

@@ -49,7 +49,7 @@ background). That one switch was why our first reboot test did nothing.
 
 ## How this project uses it
 
-The step-by-step guide is `docs/auto-start.md`. The two files:
+The step-by-step guide is `docs/guides/auto-start.md`. The two files:
 
 **Phone: `scripts/phone/start-ai-server`**, copied to `~/.termux/boot/`.
 In short, it:

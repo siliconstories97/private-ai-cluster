@@ -1,4 +1,7 @@
-# What you learn from the web chat page
+# 6b. The chat page's code, idea by idea
+
+This chapter follows [chapter 6](06-web-chat.md): it walks through the code in
+`webchat/`, one idea at a time.
 
 Each section has three parts: **the idea** in plain words, **where it is in our
 code**, and **try it yourself**, a small exercise you can do on the Pi. Do them
@@ -6,7 +9,7 @@ in order; each takes 5 to 10 minutes. The exercises only look at your own
 devices.
 
 Before you start: the tunnel and `python3 webchat/server.py` are running (see
-`README.md`), and you are in `~/projects/private-ai-cluster`.
+`webchat/README.md`), and you are in `~/projects/private-ai-cluster`.
 
 ---
 
@@ -23,10 +26,12 @@ the path and decide what to answer. That table of "path → action" is called
 *routing*.
 
 **Try it.** Pi, new terminal:
+
 ```bash
 curl -i http://localhost:8080/login | head -5
 curl -i http://localhost:8080/nothing-here
 ```
+
 `-i` shows the headers. You should see `200 OK` first, then `404 Not Found`.
 
 ---
@@ -43,9 +48,11 @@ Wi-Fi can reach the page. Ollama on the phone stays on `127.0.0.1`, which is
 why we never set `OLLAMA_HOST=0.0.0.0`: it has no password.
 
 **Try it.** Pi:
+
 ```bash
 ss -tlnp | grep -E '8080|11434'
 ```
+
 You should see `0.0.0.0:8080` (open to Wi-Fi, but password-protected) and
 `127.0.0.1:11434` (the tunnel, only the Pi itself).
 
@@ -85,10 +92,12 @@ rounds and saves only `salt`, `rounds` and `hash` to
 typed the same way and compares.
 
 **Try it.** Pi:
+
 ```bash
 ls -l ~/.config/private-ai-chat/config.json
 python3 -c "import hashlib; print(hashlib.sha256(b'hello').hexdigest()); print(hashlib.sha256(b'hellp').hexdigest())"
 ```
+
 The file shows `-rw-------`: only you can read it. The two hashes look
 completely different although the words differ by one letter. (Don't print
 your config file here: it holds the cookie key from section 5.)
@@ -99,7 +108,7 @@ your config file here: it holds the cookie key from section 5.)
 
 **Idea.** HTTP forgets you after each request. After a correct password the
 server gives the browser a *cookie*, a small note the browser sends back every
-time. Ours says "valid until <time>" plus a *signature* (HMAC) made with a
+time. Ours says "valid until `<time>`" plus a *signature* (HMAC) made with a
 secret key only the server knows. If anyone edits the note, the signature no
 longer matches.
 
@@ -108,10 +117,12 @@ longer matches.
 can't make your browser use it). It lasts 12 hours.
 
 **Try it.** Pi:
+
 ```bash
 curl -i -X POST http://localhost:8080/api/chat -H 'Content-Type: application/json' -d '{"messages":[]}'
 curl -i http://localhost:8080/api/models -H 'Cookie: chat_session=9999999999.fake'
 ```
+
 Both answer `401`: no cookie, then a forged one. In a computer's browser
 (not the phone), open the page, press F12, Application (Chrome) or Storage
 (Firefox) > Cookies, and look at `chat_session`.
@@ -130,9 +141,11 @@ and the page adds it to the screen.
 `reader.read()` gets each chunk and adds `part.message.content` to the bubble.
 
 **Try it.** With the tunnel open, Pi:
+
 ```bash
 curl -N http://localhost:11434/api/chat -d '{"model":"gemma3:1b","messages":[{"role":"user","content":"Count to five"}]}'
 ```
+
 `-N` turns off buffering. Watch lines appear one by one; the last one has
 `"done":true` and the timing numbers the page shows as tokens/s.
 
@@ -145,6 +158,7 @@ contain code. If a page inserts it as HTML, the browser might run it (this is
 called *XSS*). Servers also get junk, huge or fake requests.
 
 **In our code.**
+
 - `app.js` puts your messages on screen with `textContent`, and `markdown.js`
   builds formatted answers element by element, never with `innerHTML`, so
   text stays text. (`innerHTML` is used only for two fixed icons.)

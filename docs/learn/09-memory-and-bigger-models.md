@@ -52,7 +52,8 @@ system gets only the basics working, and a server without Wi-Fi is no server.
 
 ## How this project uses it
 
-The research and the plan are in [docs/max-ram.md](../max-ram.md). In short:
+The research and the plan are in
+[docs/guides/max-ram.md](../guides/max-ram.md). In short:
 
 - Real limit on node1 (measured): 7.3 GiB total, 4.2 GiB available with no
   model loaded. Android and its apps hold about 3 GiB.
