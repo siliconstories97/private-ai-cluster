@@ -46,7 +46,7 @@ Do these one at a time, and check you see what is described.
 
 **1. Pi: get the new files.**
 ```bash
-cd ~/projects/private-ai-server
+cd ~/projects/private-ai-cluster
 git pull
 ls webchat
 ```
@@ -69,7 +69,7 @@ ssh -N -L 11434:localhost:11434 NAME
 
 **4. Pi, terminal 2: start the chat page.**
 ```bash
-cd ~/projects/private-ai-server
+cd ~/projects/private-ai-cluster
 python3 webchat/server.py
 ```
 You should see `Chat page running on port 8080.` and one line per phone, such
@@ -118,7 +118,7 @@ every boot and restarts it if it crashes, the same idea as `ai-tunnel@NAME`
 for the tunnels. It runs as your own user, so it needs no `sudo`. It starts
 at boot without anyone logging in because *linger* is on for `ironpi`
 (check with `loginctl show-user ironpi -p Linger`, which should say
-`Linger=yes`). It assumes the repo is at `~/projects/private-ai-server` and
+`Linger=yes`). It assumes the repo is at `~/projects/private-ai-cluster` and
 that you already set a password.
 
 1. **Pi:** stop the page if it is running by hand (`Ctrl+C` in its terminal).

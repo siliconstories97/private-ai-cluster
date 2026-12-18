@@ -6,7 +6,7 @@ in order; each takes 5 to 10 minutes. The exercises only look at your own
 devices.
 
 Before you start: the tunnel and `python3 webchat/server.py` are running (see
-`README.md`), and you are in `~/projects/private-ai-server`.
+`README.md`), and you are in `~/projects/private-ai-cluster`.
 
 ---
 

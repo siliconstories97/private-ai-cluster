@@ -40,7 +40,7 @@ Do this once. Your first phone keeps port 11434, so the chat page and your
 **Device:** Pi.
 
 ```bash
-cd ~/projects/private-ai-server
+cd ~/projects/private-ai-cluster
 git pull
 ls scripts/pi
 ```

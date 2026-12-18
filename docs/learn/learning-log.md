@@ -3,6 +3,22 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: moving the project folder on the Pi
+
+- **Concept:** moving a folder is easy; the hard part is everything that
+  remembers the old address. A systemd service stores the full path of the
+  program it starts, so it must be stopped before the move, given the new
+  path, reloaded (`systemctl --user daemon-reload`, which makes systemd
+  re-read its files) and started again. Git doesn't care where its folder
+  lives, because everything it needs is inside the hidden `.git` folder.
+- **How we built it:** stop the chat page service, `mv` the folder to
+  `~/projects/private-ai-cluster`, update the paths in the installed
+  `webchat.service` and in the guides, reload systemd, start the service and
+  check that the page answers on port 8080.
+- **Try it yourself:** run `systemctl --user cat webchat` on the Pi. It
+  prints the service file systemd is really using. Find the
+  `WorkingDirectory=` line and check it names the new folder.
+
 ## 18 Dec 2026: renaming the project to private-ai-cluster
 
 - **Concept:** a project's *name* and its *paths* are different things. The

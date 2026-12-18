@@ -2,7 +2,7 @@
 # boot and restarts it if it crashes. No sudo needed: it runs as your own
 # user, and starts at boot because "linger" is on for ironpi.
 # Install: see webchat/README.md, "Start the page automatically".
-# %h means your home folder; the repo is expected at ~/projects/private-ai-server.
+# %h means your home folder; the repo is expected at ~/projects/private-ai-cluster.
 
 [Unit]
 Description=Guru web chat page (port 8080)
@@ -10,10 +10,10 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
-WorkingDirectory=%h/projects/private-ai-server/webchat
+WorkingDirectory=%h/projects/private-ai-cluster/webchat
 # Send the page's messages straight to the log (journalctl --user -u webchat).
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 %h/projects/private-ai-server/webchat/server.py
+ExecStart=/usr/bin/python3 %h/projects/private-ai-cluster/webchat/server.py
 Restart=on-failure
 RestartSec=5
 

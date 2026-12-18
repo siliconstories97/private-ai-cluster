@@ -33,7 +33,7 @@ sshd
 **Device:** Pi, in a terminal.
 
 ```bash
-cd ~/projects/private-ai-server
+cd ~/projects/private-ai-cluster
 git pull
 ls scripts/pi scripts/phone
 ```
