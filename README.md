@@ -65,9 +65,7 @@ spread across phones, a nightly backup) are listed in [`context.md`](context.md)
 | [`scripts/pi/`](scripts/pi/) | Pi scripts and services: `ai-tunnel`, `ai-status`, SSH key setup, systemd units |
 | `private_ai_cluster_tracker.xlsx` | Task tracker snapshot (sheet "Plan") |
 
-The project was called `private-ai-server` until 18 December 2026. On the Pi
-it lives in `~/projects/private-ai-cluster`, and the tracker is now
-`private_ai_cluster_tracker.xlsx`.
+On the Pi the project lives in `~/projects/private-ai-cluster`.
 
 ## Hardware
 
