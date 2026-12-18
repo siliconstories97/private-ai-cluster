@@ -19,24 +19,48 @@ Read that first if any word here is new.
 
   | Setup | RAM available for the model | Wipes the phone? | Undo |
   | --- | --- | --- | --- |
-  | Today (stock Android, nothing changed) | about 4.5 to 5 GB | no | nothing to undo |
-  | Stock Android + Ollama settings + debloat through ADB (no root) | about 5 to 5.5 GB (estimate, to be measured) | **no** | one command per app |
+  | Today (stock Android, nothing changed, measured) | 4.4 GB (4.2 GiB) | no | nothing to undo |
+  | Stock Android + Ollama settings + debloat through ADB (no root) | about 5 GB (estimate, to be measured) | **no** | one command per app |
   | Unlocked bootloader + root + deeper debloat | about 5.5 to 6 GB (estimate) | **yes** (unlocking erases everything) | flash the stock boot image, relock (tricky) |
   | Pure Linux (postmarketOS) | about 6.5 GB in theory | yes | reflash stock with MediaTek tools |
 
-- **An 8B model needs about 5 to 5.5 GB** at Q4 with a short context, so the
-  no-root route is just enough if you measure carefully, and root gives a
-  little safety margin.
+- **An 8B model needs about 5.4 GB** at Q4 with a short context, and about
+  4.5 GB at Q3. Measured today, 4.4 GB is available, so an 8B at **Q3** fits
+  after a little debloating, and an 8B at Q4 needs about 1 GB freed first.
+  A 7B at Q4 (`qwen2.5:7b`, about 5.2 GB) sits in between.
 - **The bigger wall is speed, not RAM.** Writing an answer is limited by how
   fast the phone can read the whole model from memory for every word.
-  `gemma3:1b` (about 0.8 GB) gave about 7 tokens per second, so an 8B model
-  (about 5 GB) will likely give **about 1 to 1.5 tokens per second**: a
-  200-word answer takes around 3 minutes. Worth trying, but expect it to feel
-  slow.
+  Measured: `gemma3:4b` (3.3 GB file) wrote **5.2 tokens per second**. An 8B
+  model at Q4 (4.9 GB) reads about 1.5 times as much per token, so expect
+  roughly **3 to 3.5 tokens per second** (about 4 at Q3), plus about 20 to 25
+  seconds to load the first time. Usable, but slower.
 
 **Recommendation:** do Path A below first (no wipe, fully reversible), then
 measure. Only think about Path B if Path A leaves you just short, and then
 preferably on one of the spare phones, not on node1 which already works.
+
+## Measured on node1 (18 Dec 2026, read-only)
+
+Phone: OnePlus Nord 2 5G, model DN2101 (`OP515BL1`), Android 13, build
+`DN2101_11_F.56`. Storage free: 89 GB, so model files are not a problem.
+
+| | No model loaded | `gemma3:4b` loaded |
+| --- | --- | --- |
+| `MemTotal` | 7,664,400 kB (7.3 GiB) | same |
+| `MemAvailable` | 4,427,536 kB (4.2 GiB) | 1,185,240 kB (1.1 GiB) |
+| Swap used (zram) | 901 MiB | 1.0 GiB |
+| `ollama ps` SIZE | none | 2.9 GB, 100% CPU, context 4096 |
+
+- Android and its apps hold about 3 GiB before any model loads. That 3 GiB
+  is what debloating and root fight over.
+- Loading `gemma3:4b` took about 3.1 GiB of available memory: 15.5 s to load,
+  then 53 tokens in 10.3 s (**5.2 tokens per second**).
+- Odd: Ollama counted 27 s, but the Pi's clock showed 2 min 23 s for the
+  request. Something waited about 2 minutes before Ollama started (the phone
+  waking up, or the tunnel). Worth looking at separately.
+- **Build F.56 matters for root:** users report that on builds F.53 to F.57
+  the bootloader only unlocks after downgrading to Android 11 first, which is
+  the risky step. Another reason to keep root for a spare phone.
 
 ## The options compared
 
@@ -115,7 +139,7 @@ Download sizes from the Ollama library (Q4_K_M):
 
 | Model | Download | Needs in RAM with 2048 context | Verdict |
 | --- | --- | --- | --- |
-| `llama3.1:8b` | 4.9 GB | about 5.4 GB | **Best first try.** Smallest good 8B, well tested. |
+| `llama3.1:8b` | 4.9 GB | about 5.4 GB | **Main target.** Smallest good 8B, well tested. Needs about 1 GB freed by debloating. |
 | `qwen3:8b` | 5.2 GB | about 5.7 GB | Smarter at reasoning, but needs root-level free RAM. Turn its "thinking" off, or it writes a long hidden plan first, which is very slow on a phone. |
 | `qwen2.5:7b` | 4.7 GB | about 5.2 GB | Good fallback if 8B is just too big. |
 | `qwen3.5:9b` | 6.6 GB | over 7 GB | Does not fit on any setup. |
@@ -123,9 +147,10 @@ Download sizes from the Ollama library (Q4_K_M):
 "Needs in RAM" = the file + the context memory + about 0.3 GB for Ollama
 itself. These are estimates; the load test in Path A gives the real number.
 
-If `llama3.1:8b` is just too big after Path A, a Q3_K_M version of an 8B model
-(about 4 GB) is the next step down, pulled from Hugging Face with
-`ollama pull hf.co/...:Q3_K_M`.
+**First step that fits today:** an 8B model at Q3_K_M (about 4 GB file,
+about 4.5 GB in RAM with 2048 context), pulled from Hugging Face with
+`ollama pull hf.co/...:Q3_K_M`. Then move to `llama3.1:8b` at Q4 once
+debloating has freed about 1 GB.
 
 ## Path A: the recommended plan (no root, no wipe)
 
@@ -152,7 +177,7 @@ Each step is small and has an undo. Nothing here is done yet.
    `adb shell cmd package install-existing PACKAGE`. We'd go through the list
    of installed packages together first and keep anything to do with Wi-Fi,
    the launcher, settings, the keyboard and Termux.
-5. **Measure again**, then pull `llama3.1:8b` (in Termux with
+5. **Measure again**, then pull an 8B at Q3_K_M, and later `llama3.1:8b` (in Termux with
    `termux-wake-lock`, phone on charger) and run the same test question.
    Record RAM, load time and tokens per second in the tracker.
 

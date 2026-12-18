@@ -54,11 +54,13 @@ system gets only the basics working, and a server without Wi-Fi is no server.
 
 The research and the plan are in [docs/max-ram.md](../max-ram.md). In short:
 
-- Real limit on node1: 7.3 GiB total, about 4.5 to 5 GB available today.
+- Real limit on node1 (measured): 7.3 GiB total, 4.2 GiB available with no
+  model loaded. Android and its apps hold about 3 GiB.
 - Free and safe first (Path A): a shorter context, an 8-bit KV cache, one
   model at a time, ADB debloat, and turning off Android's "phantom process
-  killer" so it stops killing `ollama serve`. Expected: about 5 to 5.5 GB
-  available, enough for `llama3.1:8b` (about 5.4 GB with 2048 context).
+  killer" so it stops killing `ollama serve`. Expected: about 5 GB
+  available. An 8B model at Q3 (about 4.5 GB) fits first; `llama3.1:8b` at
+  Q4 (about 5.4 GB) needs about 1 GB freed.
 - Root is a later option, preferably on a spare phone: about 0.5 GB more, at
   the cost of a wipe and some brick risk.
 
