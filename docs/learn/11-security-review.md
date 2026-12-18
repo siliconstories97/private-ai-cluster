@@ -139,6 +139,16 @@ config; set it to _now_ on logout, and reject tokens older than it. Changing the
 password already does this implicitly, because `set_password.py` rotates the
 signing secret — logout just needs the same idea.
 
+**What we did (19 Dec 2026): fixed.** We chose a per-cookie version of that
+idea, so logging out on the iPad doesn't log out the phone. Each cookie now
+holds a random part, so no two logins ever get the same cookie. "Log out"
+writes that cookie's signature into a small _logged-out list_ (`revoked.json`,
+next to the password config, readable only by you), and the server refuses any
+cookie on the list. An entry is removed once its cookie would have expired
+anyway. The list is saved to a file, so a restart doesn't bring a logged-out
+cookie back. Only genuine cookies can be added, so a stranger can't fill the
+list with junk. The tests cover each of these cases.
+
 ### 🟢 F3 (Low) — The login throttle is a soft rate-limit, not a lockout
 
 **What.** After 5 wrong passwords from one IP, logins from that IP are refused
@@ -253,8 +263,9 @@ pkill -f "webchat/server.py"; pkill -f "fake_ollama.py 11500"; rm -rf /tmp/sec
 **Bonus challenge.** Reproduce finding **F2**: log in with
 `curl` (POST `{"password":"correct-horse-battery"}` to `/api/login`), save the
 `Set-Cookie`, call `/api/logout`, then reuse that same cookie on `/api/memory`.
-You'll see it still returns `200` — the logout didn't really end the session.
-That's the bug, seen with your own eyes.
+Before the fix it returned `200`, so the logout didn't really end the session.
+Since the fix it returns `401`. Bonus on the bonus: log in twice (two cookies),
+log out with one, and check that the other still gets `200`.
 
 ---
 

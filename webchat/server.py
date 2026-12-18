@@ -17,6 +17,7 @@ import hmac
 import json
 import os
 import re
+import secrets
 import ssl
 import subprocess
 import sys
@@ -225,19 +226,78 @@ def build_prompt(messages, memory):
     return [{"role": "system", "content": system}] + kept[::-1]
 
 
+# Logged-out sessions. Each login cookie holds "expiry.random.signature". The
+# signature alone proves a cookie was made here, so "Log out" also writes the
+# cookie's signature into this list, and a listed cookie is refused, even if
+# someone copied it before you logged out. An entry is dropped once that
+# cookie would have expired anyway, so the list stays small. It is saved next
+# to the password config, so a restart doesn't bring logged-out cookies back.
+REVOKED_FILE = CONFIG_FILE.with_name("revoked.json")
+REVOKED = {}  # signature -> expiry time
+REVOKED_LOCK = threading.Lock()
+
+
+def _sign(text):
+    return hmac.new(bytes.fromhex(CONFIG["secret"]), text.encode(), "sha256").hexdigest()
+
+
 def make_token():
-    expires = str(int(time.time()) + SESSION_HOURS * 3600)
-    sig = hmac.new(bytes.fromhex(CONFIG["secret"]), expires.encode(), "sha256").hexdigest()
-    return f"{expires}.{sig}"
+    """A new login cookie value. The random part makes every login different,
+    so logging out on one device never logs out another."""
+    body = f"{int(time.time()) + SESSION_HOURS * 3600}.{secrets.token_hex(8)}"
+    return f"{body}.{_sign(body)}"
+
+
+def token_parts(token):
+    """(expiry, signature) of a genuine, unexpired cookie, else None."""
+    try:
+        expires, nonce, sig = token.split(".")
+        good = hmac.compare_digest(sig, _sign(f"{expires}.{nonce}"))
+        if good and int(expires) > time.time():
+            return int(expires), sig
+    except (ValueError, AttributeError):
+        pass
+    return None
 
 
 def token_ok(token):
-    try:
-        expires, sig = token.split(".", 1)
-        good = hmac.new(bytes.fromhex(CONFIG["secret"]), expires.encode(), "sha256").hexdigest()
-        return hmac.compare_digest(sig, good) and int(expires) > time.time()
-    except (ValueError, AttributeError):
+    parts = token_parts(token)
+    if not parts:
         return False
+    with REVOKED_LOCK:
+        return parts[1] not in REVOKED
+
+
+def load_revoked(path=None):
+    """The saved logged-out list, without entries that have expired."""
+    try:
+        data = json.loads((path or REVOKED_FILE).read_text())
+    except (OSError, ValueError):
+        return {}
+    now = time.time()
+    if not isinstance(data, dict):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(v, (int, float)) and v > now}
+
+
+def revoke(token):
+    """Log this cookie out for good. Only genuine cookies are listed, so a
+    stranger can't fill the list with junk."""
+    parts = token_parts(token)
+    if not parts:
+        return False
+    expires, sig = parts
+    now = time.time()
+    with REVOKED_LOCK:
+        REVOKED[sig] = expires
+        for k in [k for k, v in REVOKED.items() if v <= now]:
+            del REVOKED[k]
+        tmp = REVOKED_FILE.with_suffix(".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(REVOKED, f)
+        os.replace(tmp, REVOKED_FILE)
+    return True
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -249,16 +309,20 @@ class Handler(BaseHTTPRequestHandler):
         # Short log line; never logs request bodies (your chats stay private).
         sys.stderr.write(f"{self.address_string()} {fmt % args}\n")
 
-    def logged_in(self):
+    def session_token(self):
+        """The login cookie's value from this request, or ""."""
         raw = self.headers.get("Cookie")
         if not raw:
-            return False
+            return ""
         jar = cookies.SimpleCookie()
         try:
             jar.load(raw)
         except cookies.CookieError:
-            return False
-        return COOKIE in jar and token_ok(jar[COOKIE].value)
+            return ""
+        return jar[COOKIE].value if COOKIE in jar else ""
+
+    def logged_in(self):
+        return token_ok(self.session_token())
 
     def send(self, code, body=b"", ctype="text/plain; charset=utf-8", extra=None):
         self.send_response(code)
@@ -346,6 +410,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/login":
             self.login()
         elif path == "/api/logout":
+            revoke(self.session_token())  # this cookie stops working everywhere
             self.send_json(
                 200, {"ok": True},
                 {"Set-Cookie": f"{COOKIE}=; Path=/; Max-Age=0; {COOKIE_FLAGS}"},
@@ -533,6 +598,7 @@ def main():
     global CONFIG, PHONES
     CONFIG = load_config()
     PHONES = load_phones()
+    REVOKED.update(load_revoked())
     if KEY_FILE and not CERT_FILE:
         sys.exit("CHAT_KEY is set but CHAT_CERT is not. Set both (see docs/guides/https-at-home.md).")
     if warning := bind_warning(LISTEN_HOST, TLS):
