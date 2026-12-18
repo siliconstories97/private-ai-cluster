@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" width="900" height="330" role="img" aria-labelledby="t d">
+  <title id="t">Three locks keep it safe</title>
+  <desc id="d">Three cards. Lock 1: a password on the chat page, so only people you tell can open Guru. Lock 2: a secret key instead of a password, so only the Raspberry Pi can open the phones. Lock 3: the AI never listens on the Wi-Fi, only inside the phone behind the tunnel.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .h { font-size: 26px; font-weight: 700; }
+    .title { font-size: 19px; font-weight: 700; }
+    .body { font-size: 16px; fill: #cbd5e1; }
+    .tag { font-size: 12px; font-weight: 700; letter-spacing: 2px; fill: #4ade80; }
+    .shackle { animation: click 4s ease-in-out infinite; }
+    .l2 { animation-delay: 0.5s; } .l3 { animation-delay: 1s; }
+    @keyframes click { 0%, 30% { transform: translateY(-7px); } 40%, 100% { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .shackle { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <g id="lock">
+      <rect x="-22" y="-6" width="44" height="34" rx="7" fill="#4ade80"/>
+      <circle cx="0" cy="8" r="5" fill="#0b1220"/>
+      <rect x="-2" y="10" width="4" height="9" rx="2" fill="#0b1220"/>
+    </g>
+  </defs>
+  <rect width="900" height="330" rx="24" fill="url(#bg)"/>
+  <text x="450" y="52" text-anchor="middle" class="h">Three locks keep it safe</text>
+
+  <g>
+    <rect x="30" y="80" width="260" height="225" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#4ade80" stroke-opacity="0.5" stroke-width="2"/>
+    <g transform="translate(160 128)">
+      <path class="shackle" d="M-14,-6 v-10 a14,14 0 0 1 28,0 v10" fill="none" stroke="#4ade80" stroke-width="5"/>
+      <use href="#lock"/>
+    </g>
+    <text x="160" y="190" text-anchor="middle" class="tag">LOCK 1</text>
+    <text x="160" y="218" text-anchor="middle" class="title">A password on Guru</text>
+    <text x="160" y="248" text-anchor="middle" class="body">Only people you give the</text>
+    <text x="160" y="270" text-anchor="middle" class="body">password to can chat.</text>
+  </g>
+
+  <g>
+    <rect x="320" y="80" width="260" height="225" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#4ade80" stroke-opacity="0.5" stroke-width="2"/>
+    <g transform="translate(450 128)">
+      <path class="shackle l2" d="M-14,-6 v-10 a14,14 0 0 1 28,0 v10" fill="none" stroke="#4ade80" stroke-width="5"/>
+      <use href="#lock"/>
+    </g>
+    <text x="450" y="190" text-anchor="middle" class="tag">LOCK 2</text>
+    <text x="450" y="218" text-anchor="middle" class="title">A key, not a password</text>
+    <text x="450" y="248" text-anchor="middle" class="body">Only the Pi holds the secret</text>
+    <text x="450" y="270" text-anchor="middle" class="body">key that opens the phones.</text>
+  </g>
+
+  <g>
+    <rect x="610" y="80" width="260" height="225" rx="18" fill="#ffffff" fill-opacity="0.04" stroke="#4ade80" stroke-opacity="0.5" stroke-width="2"/>
+    <g transform="translate(740 128)">
+      <path class="shackle l3" d="M-14,-6 v-10 a14,14 0 0 1 28,0 v10" fill="none" stroke="#4ade80" stroke-width="5"/>
+      <use href="#lock"/>
+    </g>
+    <text x="740" y="190" text-anchor="middle" class="tag">LOCK 3</text>
+    <text x="740" y="218" text-anchor="middle" class="title">The AI stays inside</text>
+    <text x="740" y="248" text-anchor="middle" class="body">It never listens on the Wi-Fi.</text>
+    <text x="740" y="270" text-anchor="middle" class="body">Only the tunnel reaches it.</text>
+  </g>
+</svg>

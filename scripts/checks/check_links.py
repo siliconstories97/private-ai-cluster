@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check that links between this repo's Markdown files point somewhere real.
 
-For every [text](target) in a .md file:
+For every [text](target) in a .md file, and every <img src="..."> or
+<a href="..."> written in HTML inside it:
   - a web link (https://...) is skipped: checking it would need the internet;
   - a file link (../guides/auto-start.md) must name a file or folder that exists;
   - a heading link (#try-it-yourself, or file.md#part-b) must match a heading
@@ -16,6 +17,7 @@ import sys
 from pathlib import Path
 
 LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+HTML_LINK = re.compile(r"""<(?:img|a|source)\b[^>]*?\b(?:src|href)\s*=\s*["']([^"']+)["']""", re.I)
 REF = re.compile(r"^\s*\[[^\]]+\]:\s*(\S+)", re.M)
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"`[^`]*`")
@@ -60,7 +62,7 @@ def anchors(path, cache={}):
 def check(md):
     problems = []
     text = strip_code(md.read_text(encoding="utf-8"))
-    for target in LINK.findall(text) + REF.findall(text):
+    for target in LINK.findall(text) + REF.findall(text) + HTML_LINK.findall(text):
         if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I):
             continue  # https:, mailto: and other web links
         file_part, _, anchor = target.partition("#")

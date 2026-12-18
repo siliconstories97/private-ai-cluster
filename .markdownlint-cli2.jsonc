@@ -7,7 +7,10 @@
     // .markdownlint.jsonc that keeps an 80-character limit for prose there.)
     "MD013": false,
     // Spaces around table pipes ("|a|b|" vs "| a | b |"): pure style.
-    "MD060": false
+    "MD060": false,
+    // Raw HTML: allowed only for the few tags GitHub keeps in a README, used
+    // to centre the pictures and fold away the technical details.
+    "MD033": { "allowed_elements": ["p", "img", "details", "summary", "b", "br"] }
   },
   // Files the linter skips.
   "ignores": ["node_modules/**"]

@@ -18,7 +18,8 @@ hooks, CI) are in `docs/learn/10-automatic-checks.md`.
 | tests | the chat server, tested against a fake phone (`tests/`) |
 | javascript | `.js` files that aren't valid JavaScript |
 | markdown | untidy `.md` files (`markdownlint`, settings in `.markdownlint-cli2.jsonc`) |
-| links | links between `.md` files that point to a missing file or heading |
+| links | links between `.md` files (and HTML `<img src>` pictures in them) that point to a missing file or heading |
+| svg | `.svg` pictures that aren't valid, have no `<title>`, run code or load something from the internet |
 | systemd | invalid `.service` files |
 | tracker | the tracker doesn't open, or lost its "Plan" sheet or "Status" / "Done on" columns |
 | workflow | mistakes in `.github/workflows/checks.yml` (`actionlint`) |

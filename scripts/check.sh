@@ -21,6 +21,7 @@
 #   javascript every .js file of the chat page is valid JavaScript
 #   markdown   markdownlint checks the .md files are tidy
 #   links      links between the .md files point to real files and headings
+#   svg        the .svg pictures are valid, run no code and load nothing
 #   systemd    the .service files are valid systemd units
 #   tracker    the tracker spreadsheet opens and has the columns we use
 #   workflow   actionlint checks the GitHub Actions file itself
@@ -121,6 +122,7 @@ check_systemd() {
 mapfile -t ALL_PY < <(files_ending '\.py')
 mapfile -t ALL_JS < <(files_ending '\.js')
 mapfile -t ALL_MD < <(files_ending '\.md')
+mapfile -t ALL_SVG < <(files_ending '\.svg')
 mapfile -t ALL_UNITS < <(files_ending '\.service')
 mapfile -t ALL_SH < <(shell_scripts)
 
@@ -161,6 +163,7 @@ else
 fi
 
 run "links between docs" python3 scripts/checks/check_links.py "${ALL_MD[@]}"
+run "svg pictures" python3 scripts/checks/check_svg.py "${ALL_SVG[@]}"
 
 if has systemd-analyze; then
   run "systemd units" check_systemd "${ALL_UNITS[@]}"

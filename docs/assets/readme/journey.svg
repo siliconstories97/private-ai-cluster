@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" width="800" height="640" role="img" aria-labelledby="t d">
+  <title id="t">What happens when you ask a question</title>
+  <desc id="d">Five steps, top to bottom. 1, you ask: type a question in Guru on your phone, iPad or laptop. 2, the Pi checks it is you: Guru only opens with your password. 3, it travels through a locked tunnel: scrambled, so nobody on the Wi-Fi can read it. 4, a phone thinks: the AI model on the phone writes the answer. 5, the answer appears, word by word, back the same way. Each step lights up in turn.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .h { font-size: 26px; font-weight: 700; }
+    .title { font-size: 23px; font-weight: 700; }
+    .body { font-size: 17px; fill: #cbd5e1; }
+    .num { font-size: 24px; font-weight: 800; fill: #0b1220; }
+    .tag { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; }
+    .step { animation: light 10s linear infinite; opacity: 0.5; }
+    .s2 { animation-delay: 2s; } .s3 { animation-delay: 4s; } .s4 { animation-delay: 6s; } .s5 { animation-delay: 8s; }
+    @keyframes light { 0% { opacity: 0.5; } 3%, 17% { opacity: 1; } 22%, 100% { opacity: 0.5; } }
+    .ring { animation: ring 10s linear infinite; opacity: 0; transform-box: fill-box; transform-origin: center; }
+    @keyframes ring { 0% { opacity: 0.9; transform: scale(1); } 12% { opacity: 0; transform: scale(1.6); } 100% { opacity: 0; } }
+    .dot { animation: travel 10s ease-in-out infinite; }
+    @keyframes travel { 0% { transform: translateY(0); } 80% { transform: translateY(420px); } 100% { transform: translateY(420px); } }
+    @media (prefers-reduced-motion: reduce) { .step, .ring, .dot { animation: none; } .step { opacity: 1; } }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbbf24"/>
+      <stop offset="0.5" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="640" rx="24" fill="url(#bg)"/>
+  <text x="400" y="54" text-anchor="middle" class="h">What happens when you ask a question</text>
+
+  <line x1="80" y1="130" x2="80" y2="550" stroke="url(#rail)" stroke-width="4" stroke-opacity="0.5" stroke-dasharray="3 9" stroke-linecap="round"/>
+  <circle cx="80" cy="130" r="7" fill="#ffffff" class="dot"/>
+
+  <!-- 1 -->
+  <g class="step">
+    <circle cx="80" cy="130" r="28" fill="#fbbf24"/>
+    <text x="80" y="139" text-anchor="middle" class="num">1</text>
+    <text x="135" y="124" class="title">You ask</text>
+    <text x="135" y="152" class="body">Type a question in Guru on your phone, iPad or laptop.</text>
+  </g>
+  <circle cx="80" cy="130" r="28" fill="none" stroke="#fbbf24" stroke-width="3" class="ring"/>
+  <!-- 2 -->
+  <g class="step s2">
+    <circle cx="80" cy="235" r="28" fill="#4ade80"/>
+    <text x="80" y="244" text-anchor="middle" class="num">2</text>
+    <text x="135" y="229" class="title">The Raspberry Pi checks it is you</text>
+    <text x="135" y="257" class="body">Guru, the chat page, only opens with your password.</text>
+  </g>
+  <circle cx="80" cy="235" r="28" fill="none" stroke="#4ade80" stroke-width="3" class="ring s2"/>
+  <!-- 3 -->
+  <g class="step s3">
+    <circle cx="80" cy="340" r="28" fill="#a78bfa"/>
+    <text x="80" y="349" text-anchor="middle" class="num">3</text>
+    <text x="135" y="334" class="title">It travels through a locked tunnel</text>
+    <text x="135" y="362" class="body">Scrambled (encrypted), so nobody on the Wi-Fi can read it.</text>
+  </g>
+  <circle cx="80" cy="340" r="28" fill="none" stroke="#a78bfa" stroke-width="3" class="ring s3"/>
+  <!-- 4 -->
+  <g class="step s4">
+    <circle cx="80" cy="445" r="28" fill="#c4b5fd"/>
+    <text x="80" y="454" text-anchor="middle" class="num">4</text>
+    <text x="135" y="439" class="title">A phone thinks</text>
+    <text x="135" y="467" class="body">The AI model on the phone writes the answer, right there.</text>
+  </g>
+  <circle cx="80" cy="445" r="28" fill="none" stroke="#c4b5fd" stroke-width="3" class="ring s4"/>
+  <!-- 5 -->
+  <g class="step s5">
+    <circle cx="80" cy="550" r="28" fill="#fbbf24"/>
+    <text x="80" y="559" text-anchor="middle" class="num">5</text>
+    <text x="135" y="544" class="title">The answer appears, word by word</text>
+    <text x="135" y="572" class="body">It comes back the same way. It never left your home.</text>
+  </g>
+  <circle cx="80" cy="550" r="28" fill="none" stroke="#fbbf24" stroke-width="3" class="ring s5"/>
+
+  <text x="400" y="618" text-anchor="middle" class="body" style="fill:#94a3b8">The phone writes about 5 words a second, so answers arrive like typing.</text>
+</svg>

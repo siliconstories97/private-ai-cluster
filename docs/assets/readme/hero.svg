@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="900" height="470" role="img" aria-labelledby="t d">
+  <title id="t">Your private AI at home</title>
+  <desc id="d">A house. Inside it, on the left, your phone, iPad or laptop. In the middle, a Raspberry Pi that serves the Guru chat page. On the right, spare phones that run the AI model. A question travels from your device to the Pi, then through a locked tunnel to a phone, and the answer comes back. A crossed-out cloud outside shows that nothing goes to the cloud.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .small { font-size: 14px; fill: #94a3b8; }
+    .label { font-size: 19px; font-weight: 700; }
+    .tag { font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+    .q { animation: q 6s linear infinite; }
+    .a { animation: a 6s linear infinite; }
+    .think { animation: think 6s ease-in-out infinite; transform-origin: 630px 270px; transform-box: view-box; }
+    .blink { animation: blink 1.2s steps(2) infinite; }
+    @keyframes q {
+      0% { transform: translateX(0); opacity: 0; }
+      4% { opacity: 1; }
+      42% { transform: translateX(318px); opacity: 1; }
+      46%, 100% { transform: translateX(318px); opacity: 0; }
+    }
+    @keyframes a {
+      0%, 52% { transform: translateX(0); opacity: 0; }
+      56% { opacity: 1; }
+      94% { transform: translateX(-318px); opacity: 1; }
+      98%, 100% { transform: translateX(-318px); opacity: 0; }
+    }
+    @keyframes think {
+      0%, 40% { opacity: 0; transform: scale(0.6); }
+      48% { opacity: 0.9; transform: scale(1.1); }
+      56%, 100% { opacity: 0; transform: scale(1.4); }
+    }
+    @keyframes blink { 50% { opacity: 0.2; } }
+    @media (prefers-reduced-motion: reduce) {
+      .q, .a, .think, .blink { animation: none; }
+      .q, .a { opacity: 0; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#ffffff" opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <rect width="900" height="470" rx="24" fill="url(#bg)"/>
+  <rect width="900" height="470" rx="24" fill="url(#dots)"/>
+
+  <!-- the house -->
+  <polygon points="100,170 450,58 800,170" fill="#ffffff" fill-opacity="0.03" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="120" y="170" width="660" height="230" rx="6" fill="#ffffff" fill-opacity="0.03" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="3"/>
+  <rect x="381" y="100" width="138" height="30" rx="15" fill="#fbbf24" fill-opacity="0.15"/>
+  <text x="450" y="120" text-anchor="middle" class="tag" fill="#fbbf24" style="fill:#fbbf24">YOUR HOME</text>
+
+  <!-- no cloud, outside the house -->
+  <g transform="translate(815 62)">
+    <path d="M-34,14 a14,14 0 0 1 4,-27 a19,19 0 0 1 36,-4 a13,13 0 0 1 14,13 a12,12 0 0 1 -2,18 z" fill="none" stroke="#94a3b8" stroke-width="3"/>
+    <line x1="-40" y1="24" x2="26" y2="-30" stroke="#f87171" stroke-width="4" stroke-linecap="round"/>
+    <text x="-6" y="46" text-anchor="middle" class="small" style="fill:#f87171">no cloud</text>
+  </g>
+
+  <!-- you: tablet, laptop, phone -->
+  <g stroke="#fbbf24" stroke-width="3" fill="#0b1220" stroke-linejoin="round">
+    <rect x="160" y="236" width="40" height="56" rx="6"/>
+    <rect x="198" y="242" width="64" height="42" rx="4"/>
+    <path d="M188,284 h84 l-6,10 h-72 z"/>
+    <rect x="266" y="252" width="20" height="38" rx="4"/>
+  </g>
+  <text x="225" y="345" text-anchor="middle" class="label">You</text>
+  <text x="225" y="368" text-anchor="middle" class="small">phone, iPad or laptop</text>
+
+  <!-- Raspberry Pi -->
+  <g>
+    <rect x="400" y="236" width="100" height="68" rx="8" fill="#14532d" stroke="#4ade80" stroke-width="3"/>
+    <g fill="#fbbf24" opacity="0.8">
+      <rect x="410" y="242" width="4" height="6"/><rect x="418" y="242" width="4" height="6"/><rect x="426" y="242" width="4" height="6"/><rect x="434" y="242" width="4" height="6"/><rect x="442" y="242" width="4" height="6"/><rect x="450" y="242" width="4" height="6"/><rect x="458" y="242" width="4" height="6"/><rect x="466" y="242" width="4" height="6"/>
+    </g>
+    <rect x="428" y="260" width="28" height="28" rx="3" fill="#1e293b" stroke="#86efac" stroke-width="1.5"/>
+    <rect x="466" y="262" width="22" height="16" rx="2" fill="#94a3b8"/>
+    <circle cx="414" cy="292" r="4" fill="#4ade80" class="blink"/>
+  </g>
+  <text x="450" y="345" text-anchor="middle" class="label">Raspberry Pi</text>
+  <text x="450" y="368" text-anchor="middle" class="small">serves the Guru chat page</text>
+
+  <!-- phones -->
+  <circle cx="630" cy="270" r="46" fill="url(#glow)" class="think"/>
+  <g stroke-width="3" stroke-linejoin="round">
+    <rect x="613" y="238" width="34" height="64" rx="6" fill="#1e1b4b" stroke="#a78bfa"/>
+    <rect x="653" y="238" width="34" height="64" rx="6" fill="none" stroke="#a78bfa" stroke-opacity="0.45" stroke-dasharray="5 5"/>
+    <rect x="693" y="238" width="34" height="64" rx="6" fill="none" stroke="#a78bfa" stroke-opacity="0.45" stroke-dasharray="5 5"/>
+  </g>
+  <!-- a little brain on node1 -->
+  <path d="M630,260 c-8,-6 -16,2 -10,8 c-6,4 0,12 6,8 c2,6 8,4 8,-1 c6,3 10,-5 4,-8 c4,-6 -4,-12 -8,-7 z" fill="none" stroke="#c4b5fd" stroke-width="2"/>
+  <text x="630" y="294" text-anchor="middle" style="font-size:10px;fill:#c4b5fd">node1</text>
+  <text x="670" y="274" text-anchor="middle" style="font-size:16px;fill:#a78bfa;opacity:0.6">+</text>
+  <text x="710" y="274" text-anchor="middle" style="font-size:16px;fill:#a78bfa;opacity:0.6">+</text>
+  <text x="670" y="345" text-anchor="middle" class="label">Spare phones</text>
+  <text x="670" y="368" text-anchor="middle" class="small">each one runs an AI "brain"</text>
+
+  <!-- links -->
+  <line x1="292" y1="270" x2="394" y2="270" stroke="#fbbf24" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+  <text x="343" y="226" text-anchor="middle" class="small">home Wi-Fi</text>
+  <text x="343" y="244" text-anchor="middle" class="small">+ password</text>
+  <rect x="506" y="262" width="100" height="16" rx="8" fill="#a78bfa" fill-opacity="0.18" stroke="#a78bfa" stroke-width="2"/>
+  <g transform="translate(556 270)">
+    <rect x="-9" y="-4" width="18" height="14" rx="3" fill="#a78bfa"/>
+    <path d="M-5,-4 v-5 a5,5 0 0 1 10,0 v5" fill="none" stroke="#a78bfa" stroke-width="2.5"/>
+  </g>
+  <text x="556" y="226" text-anchor="middle" class="small">locked</text>
+  <text x="556" y="244" text-anchor="middle" class="small">tunnel</text>
+
+  <!-- the question (amber) and the answer (violet) travelling -->
+  <circle cx="292" cy="270" r="8" fill="#fbbf24" class="q"/>
+  <circle cx="610" cy="270" r="8" fill="#c4b5fd" class="a"/>
+
+  <text x="450" y="440" text-anchor="middle" style="font-size:20px;font-weight:600">Ask at home. Answered at home. Nothing goes to the cloud.</text>
+</svg>
