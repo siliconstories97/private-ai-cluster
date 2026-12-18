@@ -3,6 +3,22 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 19 Dec 2026: planning a friend's test over Tailscale
+
+- **Concept:** *inviting* someone to your tailnet makes them a member who
+  can reach all your devices. *Sharing* one machine lets them reach only that
+  machine, from their own Tailscale account. For a guest, sharing is the
+  smaller key. A second idea: one password is one account. Guru has a single
+  password, so anyone who logs in sees every chat and the Memory list.
+- **How we did it:** a new "To do" row in the tracker with the four steps
+  (share the Pi, friend installs Tailscale, friend trusts the home CA, friend
+  opens `https://<Pi Tailscale IP>:8080`), and Step 5 in
+  `docs/guides/tailscale.md`. No real address or password went into the repo.
+- **Try it yourself:** on the Pi run `tailscale status`. Each line is a
+  device: its `100.x.y.z` address, its name and its owner. After your friend
+  accepts, run it again and look for their phone. Then think about which
+  line would disappear if you removed the share.
+
 ## 19 Dec 2026: a visual README anyone can follow
 
 - **Concept:** GitHub shows a README as a *sanitised* page: it removes
