@@ -3,6 +3,21 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: how much RAM can the phone give a model?
+
+- **Concept:** "8 GB" is the size of the chips. The hardware keeps a slice,
+  Android keeps more, and only the **available** number is the model's. A
+  model needs its file size (set by parameters and quantization), plus the
+  KV cache (set by the context length), plus Ollama. Bigger models also write
+  slower, because the phone reads the whole model for every token.
+- **How we built it:** researched pure Linux (not realistic on this MediaTek
+  phone), custom ROMs (none maintained), root (works, but wipes the phone
+  and has brick risk) and model-side tricks (free and safe). The plan is in
+  `docs/max-ram.md`: no-root steps first, aiming at `llama3.1:8b` with a
+  2048-token context, about 5.4 GB.
+- **Try it yourself:** chapter [9](09-memory-and-bigger-models.md),
+  exercise 3: work out on paper the largest context that fits.
+
 ## 18 Dec 2026: the phone was on the Wi-Fi, but the server was gone
 
 - **Concept:** "can't reach the phone" has layers. `ping` answering means
