@@ -462,10 +462,32 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
 
 
+def bind_warning(host):
+    """A warning if the chat is bound to every network interface.
+
+    Binding to 0.0.0.0 (or :: for IPv6) means every device on the home
+    Wi-Fi can reach the page, over plain HTTP, so the password and the login
+    cookie travel in the clear. The safe setup binds to the Pi's Tailscale
+    address instead (CHAT_HOST), so only devices on your own tailnet can
+    connect and the traffic is encrypted. See docs/guides/tailscale.md.
+    Returns the warning text, or "" when the bind address is already private.
+    """
+    if host in ("0.0.0.0", "::"):
+        return (
+            "WARNING: the chat is bound to every network interface "
+            f"(CHAT_HOST={host}), so EVERY device on your Wi-Fi can reach it "
+            "over unencrypted HTTP. Bind it to your Pi's Tailscale address "
+            "instead: see docs/guides/tailscale.md."
+        )
+    return ""
+
+
 def main():
     global CONFIG, PHONES
     CONFIG = load_config()
     PHONES = load_phones()
+    if warning := bind_warning(LISTEN_HOST):
+        print(warning)
     server = ThreadingHTTPServer((LISTEN_HOST, LISTEN_PORT), Handler)
     server.daemon_threads = True
     print(f"Chat page running on port {LISTEN_PORT}. Chats are saved in {store.DATA_DIR}")

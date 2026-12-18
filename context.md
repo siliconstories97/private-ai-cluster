@@ -29,7 +29,7 @@ Working end to end. Every pull request is checked by GitHub Actions (`scripts/ch
 - Bigger models (researched 18 Dec, not started): no-root steps first, aiming at `llama3.1:8b`. Root only later, on a spare phone. See `docs/guides/max-ram.md`.
 - The Pi's own Ollama stays disabled. It used to take port 11434 and answer instead of node1.
 - Security practice: NetHunter Rootless or tools on the Pi; a USB Wi-Fi adapter on the Pi later for monitor mode.
-- Reach the chat from outside the home only through a VPN (Tailscale or WireGuard), never through an open router port.
+- Reach the chat only through Tailscale (a VPN), at home and away, never through an open router port. The chat binds to the Pi's Tailscale address so the home Wi-Fi can't reach or sniff it (security finding F1; see `docs/guides/tailscale.md`). It warns at start-up if left bound to `0.0.0.0`.
 
 ## Gotchas (details in `docs/learn/08-real-devices.md`)
 
@@ -43,7 +43,7 @@ Working end to end. Every pull request is checked by GitHub Actions (`scripts/ch
 | What | Where |
 |---|---|
 | Tasks and future ideas | `private_ai_cluster_tracker.xlsx` (sheets "Plan", "Future ideas"). It is a snapshot of the live tracker: <https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV> |
-| Step-by-step guides | `docs/guides/` (ssh-keys-only, auto-start, many-phones, max-ram, automatic-checks), `webchat/README.md` |
+| Step-by-step guides | `docs/guides/` (ssh-keys-only, auto-start, many-phones, max-ram, automatic-checks, tailscale), `webchat/README.md` |
 | Concepts and exercises | `docs/learn/` (chapters 01 to 10, 06b), `docs/learn/learning-log.md` |
 | Automatic checks | `scripts/check.sh` (run before each commit), `tests/`, `.github/workflows/checks.yml` (runs on every PR) |
 | Scripts and services | `scripts/phone/`, `scripts/pi/` |
