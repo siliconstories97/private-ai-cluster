@@ -1,5 +1,7 @@
 *.key
 *.pem
+*.csr
+*.srl
 id_*
 .env
 .env.*

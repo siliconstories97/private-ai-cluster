@@ -16,7 +16,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 - On each phone, Termux runs `sshd` (8022) and `ollama serve` (11434, phone-only). Never set `OLLAMA_HOST=0.0.0.0`.
 - The Pi reaches each phone's Ollama through an SSH tunnel (keys only). There is one tunnel per phone, `ai-tunnel@NAME`, kept up by `autossh`.
 - Phone labels (`node1`, `node2`, ...) are the `Host` names in `~/.ssh/config` on the Pi. Ports are listed in `~/.config/private-ai/phones.conf` (`node1 11434`, `node2 11435`, ...). `ai-status` shows which phones are up.
-- **Guru** (`webchat/`): a Python chat server on the Pi, on port 8080 with a password, run as the systemd user service `webchat`. Chats and Memory are stored in `~/.local/share/private-ai-chat` on the Pi (not backed up yet).
+- **Guru** (`webchat/`): a Python chat server on the Pi, on port 8080 with a password (HTTPS once `docs/guides/https-at-home.md` is done), run as the systemd user service `webchat`. Chats and Memory are stored in `~/.local/share/private-ai-chat` on the Pi (not backed up yet).
 - Auto-start: Termux:Boot plus a 15-minute watchdog on the phone, and systemd on the Pi. Both reboot tests passed on 18 Dec.
 
 ## Current status
@@ -29,7 +29,7 @@ Working end to end. Every pull request is checked by GitHub Actions (`scripts/ch
 - Bigger models (researched 18 Dec, not started): no-root steps first, aiming at `llama3.1:8b`. Root only later, on a spare phone. See `docs/guides/max-ram.md`.
 - The Pi's own Ollama stays disabled. It used to take port 11434 and answer instead of node1.
 - Security practice: NetHunter Rootless or tools on the Pi; a USB Wi-Fi adapter on the Pi later for monitor mode.
-- Reach the chat only through Tailscale (a VPN), at home and away, never through an open router port. The chat binds to the Pi's Tailscale address so the home Wi-Fi can't reach or sniff it (security finding F1; see `docs/guides/tailscale.md`). It warns at start-up if left bound to `0.0.0.0`.
+- The chat must work with the router on and no internet. So at home it is served as `https://` with a certificate from our own home CA (security finding F1, `docs/guides/https-at-home.md`), and Tailscale (installed and signed in on the Pi, 18 Dec) is only for reaching it away from home (`docs/guides/tailscale.md`). Never open a router port. The server warns at start-up if it runs open to the Wi-Fi over plain `http://`.
 
 ## Gotchas (details in `docs/learn/08-real-devices.md`)
 
@@ -43,7 +43,7 @@ Working end to end. Every pull request is checked by GitHub Actions (`scripts/ch
 | What | Where |
 |---|---|
 | Tasks and future ideas | `private_ai_cluster_tracker.xlsx` (sheets "Plan", "Future ideas"). It is a snapshot of the live tracker: <https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV> |
-| Step-by-step guides | `docs/guides/` (ssh-keys-only, auto-start, many-phones, max-ram, automatic-checks, tailscale), `webchat/README.md` |
+| Step-by-step guides | `docs/guides/` (ssh-keys-only, auto-start, many-phones, max-ram, automatic-checks, https-at-home, tailscale), `webchat/README.md` |
 | Concepts and exercises | `docs/learn/` (chapters 01 to 10, 06b), `docs/learn/learning-log.md` |
 | Automatic checks | `scripts/check.sh` (run before each commit), `tests/`, `.github/workflows/checks.yml` (runs on every PR) |
 | Scripts and services | `scripts/phone/`, `scripts/pi/` |

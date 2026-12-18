@@ -13,9 +13,12 @@ Run:  python3 -m unittest discover -s tests -v
 """
 
 import hashlib
+import http.client
 import json
 import os
+import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -86,12 +89,55 @@ class BindWarningTests(unittest.TestCase):
             with self.subTest(host=host):
                 msg = server.bind_warning(host)
                 self.assertIn("WARNING", msg)
-                self.assertIn("tailscale", msg.lower())
+                self.assertIn("https", msg.lower())
 
     def test_private_bind_is_quiet(self):
         for host in ("127.0.0.1", "100.101.102.103"):
             with self.subTest(host=host):
                 self.assertEqual(server.bind_warning(host), "")
+
+    def test_https_bind_is_quiet(self):
+        # Open to the Wi-Fi is fine once the traffic is encrypted.
+        self.assertEqual(server.bind_warning("0.0.0.0", tls=True), "")
+
+
+@unittest.skipUnless(shutil.which("openssl") and shutil.which("bash"), "needs openssl and bash")
+class MakeCertTests(unittest.TestCase):
+    """scripts/pi/make-chat-cert.sh makes the home CA and the chat's certificate."""
+
+    SCRIPT = ROOT / "scripts" / "pi" / "make-chat-cert.sh"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name) / "tls"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_script(self, *addresses):
+        return subprocess.run(["bash", str(self.SCRIPT), *addresses], capture_output=True,
+                              text=True, env=dict(os.environ, CHAT_TLS_DIR=str(self.dir)))
+
+    def test_makes_private_keys_and_a_certificate_for_the_addresses(self):
+        result = self.run_script("192.168.1.50", "100.64.1.2", "raspberrypi.local")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("ca.key", "chat.key"):
+            self.assertEqual((self.dir / name).stat().st_mode & 0o777, 0o600, name)
+        sans = subprocess.run(["openssl", "x509", "-in", str(self.dir / "chat.crt"), "-noout",
+                               "-ext", "subjectAltName"], capture_output=True, text=True).stdout
+        for want in ("192.168.1.50", "100.64.1.2", "raspberrypi.local"):
+            self.assertIn(want, sans)
+
+    def test_running_again_keeps_the_same_home_ca(self):
+        self.run_script("192.168.1.50")
+        first = (self.dir / "ca.crt").read_bytes()
+        self.assertEqual(self.run_script("192.168.1.60").returncode, 0)
+        self.assertEqual((self.dir / "ca.crt").read_bytes(), first)
+
+    def test_refuses_addresses_outside_the_home(self):
+        for bad in ("8.8.8.8", "google.com", "1.2.3.4;rm -rf ~", "192.168.1.999"):
+            with self.subTest(bad=bad):
+                self.assertNotEqual(self.run_script(bad).returncode, 0)
 
 
 class PromptTests(unittest.TestCase):
@@ -157,6 +203,13 @@ class StoreTests(unittest.TestCase):
 class ServerTests(unittest.TestCase):
     """Start the real server.py against a fake Ollama and use it like a browser."""
 
+    scheme = "http"
+    tls = None  # for HTTPS: an ssl context that trusts the test's home CA
+
+    @classmethod
+    def extra_env(cls, tmp):
+        return {}  # HttpsServerTests adds its certificate here
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
@@ -183,15 +236,16 @@ class ServerTests(unittest.TestCase):
             # "localhost", not 127.0.0.1: the server checks that a 127.0.0.1
             # port belongs to the SSH tunnel, and the fake is not a tunnel.
             OLLAMA_URL=f"http://localhost:{fake_port}",
+            **cls.extra_env(tmp),
         )
         cls.proc = subprocess.Popen(
             [sys.executable, str(ROOT / "webchat" / "server.py")],
             env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
-        cls.base = f"http://127.0.0.1:{cls.port}"
+        cls.base = f"{cls.scheme}://127.0.0.1:{cls.port}"
         for _ in range(100):  # wait up to 10 s for the server to start
             try:
-                urllib.request.urlopen(cls.base + "/login", timeout=1).close()
+                urllib.request.urlopen(cls.base + "/login", timeout=1, context=cls.tls).close()
                 break
             except OSError:
                 if cls.proc.poll() is not None:
@@ -199,7 +253,8 @@ class ServerTests(unittest.TestCase):
                 time.sleep(0.1)
         else:
             raise RuntimeError("server.py did not start within 10 seconds")
-        cls.cookie = cls.login(PASSWORD)[2].get("Set-Cookie", "").split(";")[0]
+        cls.set_cookie = cls.login(PASSWORD)[2].get("Set-Cookie", "")
+        cls.cookie = cls.set_cookie.split(";")[0]
 
     @classmethod
     def tearDownClass(cls):
@@ -218,7 +273,7 @@ class ServerTests(unittest.TestCase):
             headers["Cookie"] = cookie
         body = json.dumps(data).encode() if data is not None else None
         req = urllib.request.Request(cls.base + path, body, headers, method=method)
-        opener = urllib.request.build_opener(NoRedirect)
+        opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=cls.tls))
         try:
             with opener.open(req, timeout=10) as r:
                 return r.status, r.read(), r.headers
@@ -245,6 +300,10 @@ class ServerTests(unittest.TestCase):
 
     def test_right_password_gives_a_cookie(self):
         self.assertTrue(self.cookie.startswith("chat_session="))
+        self.assertIn("HttpOnly", self.set_cookie)
+        self.assertIn("SameSite=Strict", self.set_cookie)
+        # "Secure" (never sent over plain http) only when the page is https.
+        self.assertEqual("Secure" in self.set_cookie, self.scheme == "https")
 
     def test_api_needs_login(self):
         for path in ("/api/chats", "/api/memory", "/api/phones", "/api/models"):
@@ -306,6 +365,42 @@ class ServerTests(unittest.TestCase):
             "model": "no-such-model", "messages": [{"role": "user", "content": "hi"}]})
         self.assertEqual(status, 502)
         self.assertIn("not found", json.loads(body)["error"])
+
+
+@unittest.skipUnless(shutil.which("openssl") and shutil.which("bash"), "needs openssl and bash")
+class HttpsServerTests(ServerTests):
+    """Every ServerTests test again, over https:// with a home-CA certificate."""
+
+    scheme = "https"
+
+    @classmethod
+    def extra_env(cls, tmp):
+        tls_dir = tmp / "tls"
+        subprocess.run(["bash", str(ROOT / "scripts" / "pi" / "make-chat-cert.sh"), "127.0.0.1"],
+                       check=True, capture_output=True, env=dict(os.environ, CHAT_TLS_DIR=str(tls_dir)))
+        # Trust only our home CA, and check the address is in the certificate,
+        # exactly like an iPad that was told to trust ca.crt.
+        cls.tls = ssl.create_default_context(cafile=str(tls_dir / "ca.crt"))
+        return {"CHAT_CERT": str(tls_dir / "chat.crt"), "CHAT_KEY": str(tls_dir / "chat.key"),
+                "CHAT_CA": str(tls_dir / "ca.crt")}
+
+    def test_home_ca_can_be_downloaded(self):
+        status, body, headers = self.request("GET", "/ca.crt")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Content-Type"], "application/x-x509-ca-cert")
+        self.assertIn(b"BEGIN CERTIFICATE", body)
+        self.assertNotIn(b"PRIVATE KEY", body)
+
+    def test_a_device_that_does_not_trust_the_ca_is_warned(self):
+        strict = ssl.create_default_context()  # the normal list of trusted CAs only
+        with self.assertRaises(urllib.error.URLError) as e:
+            urllib.request.urlopen(self.base + "/login", timeout=5, context=strict)
+        self.assertIsInstance(e.exception.reason, ssl.SSLCertVerificationError)
+
+    def test_plain_http_gets_nothing_and_the_server_keeps_going(self):
+        with self.assertRaises((urllib.error.URLError, ConnectionError, http.client.HTTPException)):
+            urllib.request.urlopen(f"http://127.0.0.1:{self.port}/login", timeout=5)
+        self.assertEqual(self.request("GET", "/login")[0], 200)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

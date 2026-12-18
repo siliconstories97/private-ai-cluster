@@ -3,6 +3,29 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: F1 for real, HTTPS at home and Tailscale for away
+
+- **Concept:** *HTTPS* is HTTP inside an encrypted *TLS* tunnel. The server
+  proves who it is with a *certificate* signed by a *certificate authority*
+  (CA) that the device trusts. For a home address no public CA will sign, so we
+  made our own *home CA* and trusted it once on each device, after comparing its
+  *fingerprint*. *Name constraints* limit that CA to home addresses, so even a
+  stolen CA key can't fake real websites. Also a design lesson: a fix is a
+  *trade-off*. Tailscale-only would have broken "works with no internet", so we
+  changed course.
+- **How we built it:** `scripts/pi/make-chat-cert.sh` makes the home CA and the
+  chat's certificate. `server.py` serves `https://` when `CHAT_CERT` and
+  `CHAT_KEY` are set, marks the login cookie `Secure`, and offers the CA's
+  public certificate at `/ca.crt`. The handshake runs in each visitor's own
+  thread, so a stalled visitor can't freeze the page. The tests run the whole
+  server suite over both `http://` and `https://`. Tailscale stays installed on
+  the Pi only for reaching the chat away from home. Steps:
+  [https-at-home.md](../guides/https-at-home.md) and
+  [tailscale.md](../guides/tailscale.md).
+- **Try it yourself:** chapter [11](11-security-review.md), Part 4. Use
+  `curl -v` to watch the TLS handshake, and see an untrusting device get
+  refused.
+
 ## 18 Dec 2026: fixing F1 — the chat goes Tailscale-only
 
 - **Concept:** *encryption in transit* and *network exposure*. Plain `http://`
