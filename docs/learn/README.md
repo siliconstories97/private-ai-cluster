@@ -22,6 +22,7 @@ then come back for the next one.
 | 6 | [The web chat page](06-web-chat.md) | Web servers, logins, cookies and streaming answers |
 | 7 | [From one phone to several](07-many-phones.md) | Labels, one list of phones, ports per phone, systemd templates, health checks |
 | 8 | [Living with real devices](08-real-devices.md) | Reading errors, finding the phone's IP, Android stopping Termux, RAM and CPU, why no GPU |
+| 9 | [Memory, and fitting a bigger model](09-memory-and-bigger-models.md) | Why 8 GB isn't 8 GB, quantization, the KV cache, root vs ADB, why pure Linux is hard |
 
 The [learning log](learning-log.md) has a short "what you learned" note for
 each piece of work done in this project.
