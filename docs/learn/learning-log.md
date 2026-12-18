@@ -10,16 +10,18 @@ first. Each note says the concept, how we built it, and one thing to try.
   though the phone and the tunnel came back by themselves. Anything that
   must survive a reboot needs something to start it: on the Pi, that is a
   systemd service.
-- **How we fixed it:** `scripts/pi/webchat.service` runs
-  `webchat/server.py` as `ironpi` at boot (`WantedBy=multi-user.target`) and
-  restarts it if it crashes (`Restart=on-failure`). `PYTHONUNBUFFERED=1`
-  sends its messages straight to the log, so `journalctl -u webchat` shows
-  them. Install steps are in `webchat/README.md`, "Start the page
-  automatically".
-- **Try it yourself:** after installing, run `systemctl list-units --type=service | grep -E 'webchat|ai-tunnel'`
-  on the Pi. These are the programs your Pi now looks after by itself.
-  Then `sudo systemctl stop webchat`, reload Safari (it fails), and
-  `sudo systemctl start webchat` to bring it back.
+- **How we fixed it:** `scripts/pi/webchat.service` is a systemd *user*
+  service: it lives in `~/.config/systemd/user/` and runs as `ironpi`, so
+  no `sudo` is needed. Normally user services stop when you log out, but
+  *linger* is on for `ironpi`, so systemd starts them at boot even with
+  nobody logged in. `Restart=on-failure` brings the page back after a
+  crash, and `PYTHONUNBUFFERED=1` sends its messages straight to the log.
+  Steps: `webchat/README.md`, "Start the page automatically".
+- **Try it yourself:** run `systemctl --user list-units --type=service`
+  on the Pi and find `webchat`. Then `systemctl --user stop webchat`, reload
+  Safari (it fails), and `systemctl --user start webchat` to bring it back.
+  Compare with `systemctl status ai-tunnel@node1`: that one is a *system*
+  service, which is why it needed `sudo` to install.
 
 ## 18 Dec 2026: auto-start passes the reboot test
 

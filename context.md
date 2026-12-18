@@ -71,7 +71,7 @@ ai-status
 - `scripts/pi/ai-tunnel@.service` + `scripts/pi/ai-tunnel`: systemd template service on the Pi, one tunnel per phone (`ai-tunnel@node1`, ...), kept up with `autossh`. Uses the `Host NAME` entry in `~/.ssh/config` and the port from `phones.conf`. Replaced the single-phone `ai-tunnel.service` (migration in `docs/many-phones.md` Part A).
 - Installed: autossh on the Pi, `ai-tunnel@node1` enabled; boot script in `~/.termux/boot/` on node1, and running it by hand works.
 - First reboot test (13 Dec) failed: OnePlus blocked Termux:Boot from starting. Fixed on 18 Dec by allowing **Auto launch** (startup launch and launch in background) for Termux and Termux:Boot. Reboot tests of the phone and of the Pi then both passed.
-- The chat page did not come back after the Pi reboot (it was only ever started by hand). Fix: `scripts/pi/webchat.service`, a systemd service that starts it at boot; steps in `webchat/README.md`.
+- The chat page did not come back after the Pi reboot (it was only ever started by hand). Fix: `scripts/pi/webchat.service`, a systemd *user* service (no sudo; works at boot because linger is on for ironpi); steps in `webchat/README.md`.
 - To check after a reboot: `tail -5 ~/ai-server-boot.log` on the phone (a new "boot script started" line means it ran), and `ai-status` on the Pi.
 - Install steps: `docs/auto-start.md`. Concepts explained: `docs/learn/05-auto-start.md`. Needed "Switch SSH to keys only" (`docs/ssh-keys-only.md`), which is done.
 

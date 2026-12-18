@@ -113,30 +113,34 @@ To stop the page, press `Ctrl+C` in terminal 2.
 ## Start the page automatically
 
 Started by hand, the page stops when you close the terminal or reboot the
-Pi. A systemd service (`scripts/pi/webchat.service`) starts it at every boot
-and restarts it if it crashes, the same way `ai-tunnel@NAME` keeps the
-tunnels up. It assumes the repo is at `~/projects/private-ai-server` and
+Pi. A systemd *user* service (`scripts/pi/webchat.service`) starts it at
+every boot and restarts it if it crashes, the same idea as `ai-tunnel@NAME`
+for the tunnels. It runs as your own user, so it needs no `sudo`. It starts
+at boot without anyone logging in because *linger* is on for `ironpi`
+(check with `loginctl show-user ironpi -p Linger`, which should say
+`Linger=yes`). It assumes the repo is at `~/projects/private-ai-server` and
 that you already set a password.
 
 1. **Pi:** stop the page if it is running by hand (`Ctrl+C` in its terminal).
-2. **Pi:** copy the service file into place and tell systemd about it.
+2. **Pi:** copy the service file into your user's systemd folder.
    ```bash
-   sudo cp scripts/pi/webchat.service /etc/systemd/system/
-   sudo systemctl daemon-reload
+   mkdir -p ~/.config/systemd/user
+   cp scripts/pi/webchat.service ~/.config/systemd/user/
+   systemctl --user daemon-reload
    ```
    You should see no output.
 3. **Pi:** turn it on now and at every boot, then check it.
    ```bash
-   sudo systemctl enable --now webchat
-   systemctl status webchat
+   systemctl --user enable --now webchat
+   systemctl --user status webchat
    ```
    You should see `active (running)` in green. Press `q` to leave.
 4. **iPad or phone:** open `http://PI_IP:8080` again. The login page should appear.
 
-Its messages go to the log: `journalctl -u webchat -n 30`. After a
-`git pull` that changes the page, run `sudo systemctl restart webchat`.
-To undo: `sudo systemctl disable --now webchat`, then
-`sudo rm /etc/systemd/system/webchat.service` and `sudo systemctl daemon-reload`.
+Its messages go to the log: `journalctl --user -u webchat -n 30`. After a
+`git pull` that changes the page, run `systemctl --user restart webchat`.
+To undo: `systemctl --user disable --now webchat`, then
+`rm ~/.config/systemd/user/webchat.service`.
 
 ## Settings (optional)
 
