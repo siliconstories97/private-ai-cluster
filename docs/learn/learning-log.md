@@ -3,6 +3,29 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 19 Dec 2026: a house logo for Guru
+
+- **Concept:** an *icon* is a tiny drawing, and on the web it is often an
+  SVG: a few lines of text that say "draw a line from here to there". Because
+  it is made of lines, not pixels, it stays sharp at any size. A *favicon* is
+  the icon in the browser tab, and an *apple-touch-icon* is the picture an
+  iPad or iPhone uses when you "Add to Home Screen" (Apple wants a PNG for
+  that, a picture made of pixels, 180 by 180).
+- **How we built it:** the old logo was two sparkles, which looked like other
+  AI apps. The new one is a little house (a roof, walls and a round door),
+  because Guru is a private AI that lives at home. It is three short `<path>`
+  lines in `chat.html` (defined once as `#i-logo` and reused everywhere with
+  `<use>`) and in `login.html`. `webchat/static/icon.svg` is the same house on
+  the green square, for the browser tab, and `apple-touch-icon.png` was drawn
+  from it. Both are added to the server's short list of files it will hand
+  out (`STATIC_FILES`), and a new test checks they load and that the old
+  sparkle is gone.
+- **Try it yourself:** open `webchat/static/icon.svg` in a text editor. Find
+  `M3 11 12 3.5 21 11`: *M* means "move the pen to 3,11", then the pen draws to
+  12,3.5 (the roof's tip) and on to 21,11. Change `3.5` to `1.5`, open the file
+  in a browser and watch the roof get taller. Then undo it with
+  `git checkout webchat/static/icon.svg`.
+
 ## 19 Dec 2026: one Guru login per person
 
 - **Concept:** *authentication* answers "who are you?" (name and password);
