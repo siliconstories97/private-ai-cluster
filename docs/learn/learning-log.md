@@ -3,6 +3,28 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: trying to hack our own cluster (first security review)
+
+- **Concept:** a *threat model* names what you protect and who from; the
+  *attack surface* is every door in. We looked for the classic web flaws:
+  *eavesdropping* (no HTTPS), *XSS* (text that runs as code), *CSRF* (another
+  site using your logged-in browser), *SSRF* (making the server call an
+  address the attacker picked), *path traversal* (`../` to escape a folder),
+  *brute force* (guessing the password) and *prompt injection* (text that
+  bosses the model around). Judging a flaw means asking *who can reach it* —
+  a stranger on the Wi-Fi is far worse than someone already logged in.
+- **How we built it:** we attacked a throwaway copy of the chat server talking
+  to the fake Ollama (`tests/fake_ollama.py`) — never the real Pi or phone —
+  with plain `curl`. Most attacks bounced: no-login requests, forged cookies,
+  `../` chat ids, fetching the source, cross-site form posts and SSRF were all
+  refused. Two real gaps: the chat runs on plain HTTP open to the whole LAN
+  (F1, Medium — fix with a VPN or HTTPS), and "Log out" doesn't end the session
+  on the server (F2, Low). Full write-up and fixes in chapter
+  [11](11-security-review.md).
+- **Try it yourself:** chapter [11](11-security-review.md), Part 3 — start the
+  local copy and watch path traversal and no-cookie requests get a `404`/`401`,
+  then reproduce the logout bug with your own `curl`.
+
 ## 18 Dec 2026: automatic checks before every pull request
 
 - **Concept:** a *linter* reads code and points at likely mistakes; a
