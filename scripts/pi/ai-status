@@ -54,7 +54,7 @@ check_one() {
 
   # Log in and read the name the phone has for itself. Empty if it has none.
   if label="$(timeout $((TIMEOUT * 2)) "$SSH" -o BatchMode=yes -o ConnectTimeout="$TIMEOUT" \
-                "$name" 'cat ~/.node-name 2> /dev/null; true' 2> /dev/null)"; then
+                "$name" 'cat ~/.node-name 2> /dev/null; true' 2> "$WORK/$n.err")"; then
     ssh_ok=1
   fi
   label="$(printf '%s' "$label" | head -n 1 | tr -d '[:space:]')"
@@ -72,7 +72,11 @@ check_one() {
     elif [ "$tunnel" != "-" ] && [ "$tunnel" != "active" ]; then
       details="tunnel service is $tunnel: sudo systemctl start ai-tunnel@$name"
     elif [ "$ssh_ok" -eq 0 ]; then
-      details="phone unreachable (off, asleep or off the Wi-Fi?)"
+      if grep -qi "connection refused" "$WORK/$n.err" 2> /dev/null; then
+        details="phone is on the Wi-Fi, but SSH is not running on it (Android stopped Termux? In Termux run: ~/.termux/boot/start-ai-server)"
+      else
+        details="phone unreachable (off, asleep or off the Wi-Fi?)"
+      fi
     else
       details="phone reachable, but Ollama is not answering (start: ollama serve)"
     fi
