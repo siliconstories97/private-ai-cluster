@@ -204,6 +204,17 @@ python3 webchat/users.py remove testfriend
 
 After `remove`, reload their page: it goes back to the login page.
 
+**Registering and forgot password.** With `users.py signup on`, the login
+page offers **Create an account**. `register()` in `users.py` checks the
+name, the password length and the security question, then saves the
+password's hash *and the answer's hash*, so the answer is protected like a
+password. **Forgot password?** is two steps: `/api/forgot/question` shows the
+question, and `/api/forgot` checks the answer with the same slow hash and
+sets a new password with a new salt, which logs old cookies out. Wrong answers
+use the same 5-tries-a-minute limit as wrong passwords. The weak spot: an
+answer is usually easier to guess than a password, which is why the owner's
+`users.py password NAME` on the Pi stays as the safe way back in.
+
 ---
 
 ## What this doesn't protect yet

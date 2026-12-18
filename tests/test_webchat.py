@@ -354,6 +354,65 @@ class UsersTests(unittest.TestCase):
         with self.assertRaises(ValueError):  # only once
             users.migrate("someone", self.config, self.file)
 
+    def test_changing_a_password_keeps_the_security_question(self):
+        users.add("sam", PASSWORD, path=self.file)
+        users.set_question("sam", "Name of my first cat?", "Fluffy", self.file)
+        users.change_password("sam", "a brand new password", self.file)
+        self.assertEqual(users.get_question(self.people(), "sam"), "Name of my first cat?")
+
+    def test_registering_is_off_unless_turned_on(self):
+        with self.assertRaises(ValueError):
+            users.register("newbie", PASSWORD, "Name of my first cat?", "fluffy", self.config, self.file)
+        self.assertEqual(self.people(), {})
+
+    def test_register_with_a_security_question(self):
+        users.set_signup(True, self.config)
+        name = users.register("NewBie", PASSWORD, "Name of my  first cat?", "Fluffy",
+                              self.config, self.file)
+        self.assertEqual(name, "newbie")
+        self.assertEqual(users.check_password(self.people(), "newbie", PASSWORD), "newbie")
+        self.assertEqual(users.get_question(self.people(), "newbie"), "Name of my first cat?")
+        self.assertNotIn("luffy", self.file.read_text())  # only a hash of the answer
+        bad = (("newbie", PASSWORD, "Name of my first cat?", "fluffy"),  # name taken
+               ("../x", PASSWORD, "Name of my first cat?", "fluffy"),    # bad name
+               ("other", "short", "Name of my first cat?", "fluffy"),    # short password
+               ("other", PASSWORD, "Why?", "fluffy"),                    # question too short
+               ("other", PASSWORD, "Name of my first cat?", "x"),        # answer too short
+               ("other", PASSWORD, "Is the answer yes?", "yes"))         # answer in question
+        for args in bad:
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                users.register(*args, self.config, self.file)
+        self.assertEqual(sorted(self.people()), ["newbie"])
+
+    def test_registering_stops_at_max_people(self):
+        users.set_signup(True, self.config)
+        for i in range(users.MAX_PEOPLE):
+            users.register(f"p{i}", PASSWORD, "Name of my first cat?", "fluffy", self.config, self.file)
+        with self.assertRaises(ValueError):
+            users.register("onemore", PASSWORD, "Name of my first cat?", "fluffy", self.config, self.file)
+        users.set_signup(False, self.config)
+        self.assertFalse(users.signup_open(self.config))
+
+    def test_forgot_password_with_the_right_answer(self):
+        users.set_signup(True, self.config)
+        users.register("sam", PASSWORD, "Name of my first cat?", "Fluffy", self.config, self.file)
+        old_salt = self.people()["sam"]["salt"]
+        self.assertIsNone(users.reset_password("sam", "Rex", "a brand new password", self.file))
+        self.assertIsNone(users.reset_password("nobody", "fluffy", "a brand new password", self.file))
+        with self.assertRaises(ValueError):
+            users.reset_password("sam", "fluffy", "short", self.file)
+        self.assertEqual(self.people()["sam"]["salt"], old_salt)  # nothing changed yet
+        # Capitals and spaces don't matter in the answer.
+        self.assertEqual(users.reset_password("SAM", "  FLUFFY ", "a brand new password", self.file),
+                         "sam")
+        self.assertEqual(users.check_password(self.people(), "sam", "a brand new password"), "sam")
+        self.assertIsNone(users.check_password(self.people(), "sam", PASSWORD))
+
+    def test_no_question_means_no_web_reset(self):
+        users.add("sam", PASSWORD, path=self.file)
+        self.assertIsNone(users.get_question(self.people(), "sam"))
+        self.assertIsNone(users.reset_password("sam", "", "a brand new password", self.file))
+
     def test_migrate_needs_an_old_password(self):
         with self.assertRaises(ValueError):
             users.migrate("sam", self.config, self.file)
@@ -485,6 +544,57 @@ class ServerTests(unittest.TestCase):
                 self.assertNotIn("Set-Cookie", headers)
                 # The same answer either way, so names can't be guessed.
                 self.assertEqual(json.loads(body)["error"], "Wrong name or password")
+
+    def test_register_and_forgot_password_over_the_web(self):
+        config = Path(self.tmp.name) / "config.json"
+        before = config.read_text()
+        signup = {"name": "Newphone", "password": PASSWORD,
+                  "question": "Name of my first cat?", "answer": "Fluffy"}
+        try:
+            # Off: the page hides "Create an account", and the server refuses.
+            self.assertEqual(json.loads(self.request("GET", "/api/register")[1]), {"open": False})
+            self.assertEqual(self.request("POST", "/api/register", signup)[0], 400)
+            config.write_text(json.dumps({**json.loads(before), "signup": True}))
+            self.assertEqual(json.loads(self.request("GET", "/api/register")[1]), {"open": True})
+
+            status, _, headers = self.request("POST", "/api/register", signup)
+            self.assertEqual(status, 200)
+            cookie = headers["Set-Cookie"].split(";")[0]
+            self.assertEqual(json.loads(self.request("GET", "/api/me", cookie=cookie)[1]),
+                             {"user": "newphone"})
+            self.assertEqual(json.loads(self.request("GET", "/api/chats", cookie=cookie)[1]),
+                             {"chats": []})  # a fresh, empty account
+            status, body, _ = self.request("POST", "/api/register", signup)  # same name again
+            self.assertEqual((status, json.loads(body)["error"]),
+                             (400, "That name is taken. Please pick another one."))
+
+            # Forgot password: the question, then a wrong and a right answer.
+            status, body, _ = self.request("POST", "/api/forgot/question", {"name": "newphone"})
+            self.assertEqual(json.loads(body), {"question": "Name of my first cat?"})
+            self.assertEqual(self.request("POST", "/api/forgot/question", {"name": "sam"})[0], 404)
+            new = {"name": "newphone", "answer": "rex", "password": "a brand new password"}
+            self.assertEqual(self.request("POST", "/api/forgot", new)[0], 401)
+            status, _, headers = self.request("POST", "/api/forgot", {**new, "answer": "fluffy"})
+            self.assertEqual(status, 200)
+            self.assertIn("chat_session=newphone.", headers["Set-Cookie"])
+            self.assertEqual(self.request("GET", "/api/me", cookie=cookie)[0], 401)  # old cookie
+            self.assertEqual(self.login("a brand new password", "newphone")[0], 200)
+        finally:
+            config.write_text(before)
+            server_fails_reset = self.login(PASSWORD)  # a good login clears the wrong tries
+            self.assertEqual(server_fails_reset[0], 200)
+
+    def test_settings_shows_the_account_first(self):
+        page = self.api("GET", "/")[1].decode()
+        self.assertLess(page.index('id="who"'), page.index("Show the answer"))
+        self.assertLess(page.index('id="logout"'), page.index("Show the answer"))
+
+    def test_login_page_has_register_and_forgot(self):
+        page = self.request("GET", "/login")[1].decode()
+        for part in ('id="register"', 'id="forgot"', 'href="#forgot"', 'name="question"'):
+            self.assertIn(part, page)
+        # Every password box gets a Show button (added by login.js).
+        self.assertIn('btn.textContent = "Show"', self.request("GET", "/login.js")[1].decode())
 
     def test_me_says_who_is_logged_in(self):
         self.assertEqual(json.loads(self.api("GET", "/api/me")[1]), {"user": "sam"})

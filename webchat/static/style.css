@@ -82,7 +82,21 @@ button { cursor: pointer; }
   color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 .login button:disabled { opacity: .6; }
-#err { color: var(--danger); min-height: 1.5em; margin-top: 10px; font-size: .9rem; }
+.login .err { color: var(--danger); min-height: 1.5em; margin-top: 10px; font-size: .9rem; }
+.login .links { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.login .links a { color: var(--accent); text-decoration: none; }
+.login .links a:hover { text-decoration: underline; }
+.login .hint { margin: 4px 0 10px; font-size: .85rem; }
+.login .question { margin: 0 0 12px; color: var(--fg); font-weight: 600; }
+[hidden] { display: none !important; }
+.login .pw { position: relative; }
+.login .pw input { padding-right: 70px; }
+.login .pw .show {
+  position: absolute; right: 6px; top: 6px; width: auto; padding: 7px 10px;
+  font-size: .8rem; font-weight: 600; border-radius: 8px;
+  color: var(--accent); background: transparent;
+}
+.login .pw .show:hover { background: var(--accent-soft); }
 
 /* ---------- chat page layout ---------- */
 .layout { display: flex; height: 100%; height: 100dvh; }
@@ -354,6 +368,19 @@ dialog[open] { animation: rise .2s ease-out; }
 .seg label:has(input:checked) { background: var(--surface); box-shadow: var(--shadow); font-weight: 600; }
 .sheet .note { font-size: .8rem; color: var(--muted); margin: 8px 2px 0; }
 .sheet .actions { display: flex; gap: 10px; margin-top: 6px; }
+.sheet .account {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border-radius: 14px; background: var(--surface-2);
+}
+.sheet .account .avatar {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+.sheet .account .who { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; }
+.sheet .account .who small { font-weight: 400; font-size: .78rem; color: var(--muted); }
+.sheet .account button {
+  flex: none; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+}
 .sheet .actions button {
   flex: 1; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2);
 }

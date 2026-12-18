@@ -636,10 +636,14 @@ sheet.addEventListener("change", (e) => {
 });
 sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // tap outside closes
 
-// Who is logged in, shown above "Log out", so a shared iPad shows whose chats these are.
+// Who is logged in, shown at the top of Settings, so a shared iPad shows
+// whose chats these are.
 async function loadMe() {
   const r = await fetch("/api/me");
-  if (r.ok) document.getElementById("who").textContent = `Logged in as ${(await r.json()).user}`;
+  if (!r.ok) return;
+  const { user } = await r.json();
+  document.getElementById("who").textContent = `Logged in as ${user}`;
+  document.getElementById("who-initial").textContent = user.charAt(0).toUpperCase();
 }
 
 document.getElementById("logout").onclick = async () => {

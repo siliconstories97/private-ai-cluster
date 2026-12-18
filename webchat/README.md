@@ -127,8 +127,9 @@ in, above **Log out**. To back everything up, copy that folder.
 
 ## People and logins
 
-Each person who uses Guru has their own login name and password. Only
-someone on the Pi can add a person. All of these run on the **Pi**, in
+Each person who uses Guru has their own login name and password. Either you
+add them on the Pi, or, while you have registering turned on, they create
+their own account on the login page. All of these run on the **Pi**, in
 `~/projects/private-ai-cluster`, and need no restart of Guru:
 
 | Command | What it does |
@@ -138,8 +139,29 @@ someone on the Pi can add a person. All of these run on the **Pi**, in
 | `python3 webchat/users.py add NAME --same-password-as OTHER` | Adds a person with the same password as OTHER, without typing it. |
 | `python3 webchat/users.py password NAME` | Changes a password. That person's open browsers are logged out. |
 | `python3 webchat/users.py remove NAME` | Stops NAME logging in and logs them out. Their chats stay on the Pi. |
+| `python3 webchat/users.py question NAME` | Sets NAME's security question and answer, for "Forgot password?". |
+| `python3 webchat/users.py signup on` | Shows **Create an account** on the login page (up to 20 people). |
+| `python3 webchat/users.py signup off` | Hides it again. People who already registered keep their logins. |
 
 Names are not case-sensitive: `SiliMan` and `siliman` are the same login.
+Settings (the gear) shows who is logged in at the top, with **Log out**.
+
+**Create an account.** With `signup on`, anyone who can open the page (your
+home Wi-Fi, or your tailnet) can register: they pick a name, a password (at
+least 10 characters), and a security question with its answer. Turn it off
+when your testers are in. The Pi's log shows `New person registered: NAME`.
+
+**Forgot password?** On the login page, a person types their name, sees
+their security question, and with the right answer (capitals and spaces
+don't matter) picks a new password. That logs them out everywhere else.
+Wrong answers count like wrong passwords: 5 lock that device out for a
+minute. Someone without a question (for example people you added with
+`users.py add`) can't reset on the page; set one with `users.py question
+NAME`, or change their password yourself with `users.py password NAME`.
+
+**How safe is a security question?** Less safe than a password. A friend may
+know or guess "name of my first teacher". Pick a question whose answer isn't
+easy to find, and remember the owner can always reset a password on the Pi.
 
 **Sharing one password.** `--same-password-as` is handy to start, but then the
 password alone doesn't prove *who* someone is: anyone who knows it can type

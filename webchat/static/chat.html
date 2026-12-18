@@ -78,6 +78,14 @@
   <form method="dialog" class="sheet">
     <h3>Settings</h3>
     <fieldset>
+      <legend>Account</legend>
+      <div class="account">
+        <span class="avatar" id="who-initial" aria-hidden="true">?</span>
+        <span class="who"><span id="who">Logged in</span><small>Your chats and Memory are only yours.</small></span>
+        <button type="button" id="logout">Log out</button>
+      </div>
+    </fieldset>
+    <fieldset>
       <legend>Show the answer</legend>
       <div class="seg">
         <label><input type="radio" name="reveal" value="all"> All at once</label>
@@ -110,9 +118,7 @@
       </div>
       <p class="note">Only you see this list. Guru reads it at the start of every chat you have, on every device you log in on. Tap "Remember" under one of your messages to add it here.</p>
     </fieldset>
-    <p class="note" id="who"></p>
     <div class="actions">
-      <button type="button" id="logout">Log out</button>
       <button class="primary" value="close">Done</button>
     </div>
   </form>

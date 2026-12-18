@@ -3,6 +3,31 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 19 Dec 2026: Create an account and Forgot password
+
+- **Concept:** *self-registration* lets people make their own login instead
+  of the owner adding each one, so it comes with a switch and a limit (20
+  people) to stop strangers filling the disk. For *account recovery* without
+  internet (no email or SMS), we picked a *security question*: the answer is
+  stored only as a hash, like a password, and wrong answers are slowed down
+  like wrong passwords. Its weakness is that answers are easier to guess
+  than passwords, so the owner reset on the Pi stays as the backup.
+- **How we built it:** `users.py signup on|off` and `users.py question NAME`;
+  `register()` and `reset_password()` in `users.py`; new routes
+  `/api/register`, `/api/forgot/question` and `/api/forgot` in `server.py`;
+  three panels on the login page (`login.js`), each password box with a
+  **Show** button that only switches it between dots and plain text in the
+  browser. Settings now shows who is logged in at the top, with **Log
+  out**. Tests cover registering (off, on,
+  taken names, the limit), wrong and right answers, and the old cookie
+  stopping after a reset.
+- **Try it yourself:** run `python3 webchat/users.py signup on` on the Pi,
+  open the login page in a private window and create an account called
+  `testme` with a question. Log out, press **Forgot password?**, type a
+  wrong answer six times and read what the page says. Then wait a minute,
+  answer right and set a new password. Finish with
+  `python3 webchat/users.py remove testme` and `signup off`.
+
 ## 19 Dec 2026: a house logo for Guru
 
 - **Concept:** an *icon* is a tiny drawing, and on the web it is often an

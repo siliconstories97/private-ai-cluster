@@ -420,6 +420,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path in STATIC_FILES:
             # Only these fixed files can be fetched, never any other path.
             self.static_file(path[1:], STATIC_FILES[path])
+        elif path == "/api/register":
+            # The login page asks this to know whether to show "Create an account".
+            self.send_json(200, {"open": users.signup_open(CONFIG_FILE)})
         elif path.startswith("/api/") and not user:
             return self.send_json(401, {"error": "Please log in"})
         elif path == "/api/me":
@@ -445,6 +448,12 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path == "/api/login":
             self.login()
+        elif path == "/api/register":
+            self.register()
+        elif path == "/api/forgot/question":
+            self.forgot_question()
+        elif path == "/api/forgot":
+            self.forgot()
         elif path == "/api/logout":
             revoke(self.session_token())  # this cookie stops working everywhere
             self.send_json(
@@ -476,28 +485,83 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send(404, b"Not found")
 
-    def login(self):
+    # ---------- logging in, registering, forgot password ----------
+    def too_many_tries(self):
+        """True (and answers 429) if this device made too many wrong tries."""
+        with FAILS_LOCK:
+            count, since = FAILS.get(self.client_address[0], (0, 0))
+            if count >= MAX_FAILS and time.time() - since < LOCK_SECONDS:
+                self.send_json(429, {"error": "Too many tries. Wait a minute."})
+                return True
+        return False
+
+    def wrong_try(self, code, message):
+        """Count a wrong password, answer or name, wait a second, and say so."""
         ip = self.client_address[0]
         with FAILS_LOCK:
             count, since = FAILS.get(ip, (0, 0))
-            if count >= MAX_FAILS and time.time() - since < LOCK_SECONDS:
-                return self.send_json(429, {"error": "Too many tries. Wait a minute."})
+            if time.time() - since >= LOCK_SECONDS:
+                count = 0
+            FAILS[ip] = (count + 1, time.time())
+        time.sleep(1)  # slows down guessing
+        self.send_json(code, {"error": message})
+
+    def log_in_as(self, name):
+        """Give the browser a login cookie for this person."""
+        with FAILS_LOCK:
+            FAILS.pop(self.client_address[0], None)
+        cookie = f"{COOKIE}={make_token(name)}; Path=/; Max-Age={SESSION_HOURS * 3600}; {COOKIE_FLAGS}"
+        self.send_json(200, {"ok": True}, {"Set-Cookie": cookie})
+
+    def login(self):
+        if self.too_many_tries():
+            return
         data = self.read_json() or {}
         name = users.check_password(people(), data.get("name", ""), data.get("password", ""))
         if not name:
-            with FAILS_LOCK:
-                count, since = FAILS.get(ip, (0, 0))
-                if time.time() - since >= LOCK_SECONDS:
-                    count = 0
-                FAILS[ip] = (count + 1, time.time())
-            time.sleep(1)  # slows down guessing
             # The same message for a wrong name or a wrong password, so a
             # stranger can't find out which names exist.
-            return self.send_json(401, {"error": "Wrong name or password"})
-        with FAILS_LOCK:
-            FAILS.pop(ip, None)
-        cookie = f"{COOKIE}={make_token(name)}; Path=/; Max-Age={SESSION_HOURS * 3600}; {COOKIE_FLAGS}"
-        self.send_json(200, {"ok": True}, {"Set-Cookie": cookie})
+            return self.wrong_try(401, "Wrong name or password")
+        self.log_in_as(name)
+
+    def register(self):
+        """Create an account (only while users.py signup on), then log in."""
+        if self.too_many_tries():
+            return
+        data = self.read_json() or {}
+        try:
+            name = users.register(data.get("name"), data.get("password"), data.get("question"),
+                                  data.get("answer"), CONFIG_FILE, USERS_FILE)
+        except ValueError as e:
+            return self.wrong_try(400, str(e))
+        sys.stderr.write(f"New person registered: {name}\n")
+        self.log_in_as(name)
+
+    def forgot_question(self):
+        """Forgot password, step 1: show the person's security question."""
+        if self.too_many_tries():
+            return
+        data = self.read_json() or {}
+        question = users.get_question(people(), data.get("name"))
+        if not question:
+            return self.wrong_try(404, "There is no security question for that name. "
+                                       "Ask the owner of this Guru to reset your password.")
+        self.send_json(200, {"question": question})
+
+    def forgot(self):
+        """Forgot password, step 2: the right answer sets a new password."""
+        if self.too_many_tries():
+            return
+        data = self.read_json() or {}
+        try:
+            name = users.reset_password(data.get("name"), data.get("answer"),
+                                        data.get("password"), USERS_FILE)
+        except ValueError as e:
+            return self.send_json(400, {"error": str(e)})
+        if not name:
+            return self.wrong_try(401, "That answer is not right.")
+        sys.stderr.write(f"Password reset with the security question: {name}\n")
+        self.log_in_as(name)
 
     def models(self, phone):
         url = phone_url(phone)
@@ -644,6 +708,9 @@ def main():
     scheme = "https" if TLS else "http"
     print(f"Chat page running on port {LISTEN_PORT} ({scheme}). Chats are saved in {store.DATA_DIR}")
     print(f"  {len(people())} people can log in (python3 webchat/users.py list)")
+    if users.signup_open(CONFIG_FILE):
+        print("  Registering is ON: new people can create an account on the login page "
+              "(python3 webchat/users.py signup off)")
     for name, url in PHONES.items():
         print(f"  Phone {name}: Ollama at {url}")
     print(f"Open {scheme}://<Pi's IP>:{LISTEN_PORT} on a device on your home Wi-Fi. Ctrl+C stops it.")
