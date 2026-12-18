@@ -107,7 +107,7 @@ if ssh -o BatchMode=yes -o PasswordAuthentication=no -o KbdInteractiveAuthentica
 else
   echo
   echo "FAILED: the key did not log in. Do NOT turn off passwords yet."
-  echo "See 'If something goes wrong' in docs/ssh-keys-only.md."
+  echo "See 'If something goes wrong' in docs/guides/ssh-keys-only.md."
   exit 1
 fi
 
@@ -133,4 +133,4 @@ fi
 echo
 echo "Done. Phone '$NAME' will appear on the Pi at http://127.0.0.1:$LOCAL_PORT"
 echo "once its tunnel runs: sudo systemctl enable --now ai-tunnel@$NAME"
-echo "If passwords are still on for this phone, follow step 4 of docs/ssh-keys-only.md."
+echo "If passwords are still on for this phone, follow step 4 of docs/guides/ssh-keys-only.md."

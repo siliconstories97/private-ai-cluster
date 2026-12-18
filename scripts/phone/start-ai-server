@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/sh
 # Termux:Boot script: starts the SSH server and Ollama when the phone boots.
 # Install: copy to ~/.termux/boot/start-ai-server and run chmod +x on it.
-# See docs/auto-start.md for the full steps.
+# See docs/guides/auto-start.md for the full steps.
 
 LOG="$HOME/ai-server-boot.log"
 echo "$(date) boot script started" >> "$LOG"

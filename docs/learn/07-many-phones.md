@@ -63,7 +63,7 @@ One key for all phones: the Pi has one private key, and each phone keeps a
 copy of the matching public key. That is like having one house key that you
 have had copied into several locks.
 
-Step-by-step instructions are in `docs/many-phones.md`.
+Step-by-step instructions are in `docs/guides/many-phones.md`.
 
 ## Try it yourself
 

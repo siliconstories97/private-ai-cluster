@@ -5,7 +5,7 @@ phone yet. Every step that changes the phone needs your OK first._
 
 The concepts behind this page (RAM, "available" memory, quantization, the
 context window, root and the bootloader) are explained in plain words in
-[docs/learn/09-memory-and-bigger-models.md](learn/09-memory-and-bigger-models.md).
+[docs/learn/09-memory-and-bigger-models.md](../learn/09-memory-and-bigger-models.md).
 Read that first if any word here is new.
 
 ## The short answer

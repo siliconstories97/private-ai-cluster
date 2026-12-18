@@ -11,7 +11,7 @@ Do the parts in order and check each step before the next.
 
 ## Before you start
 
-- **Key login must work first.** The Pi service runs with no one at the keyboard, so it cannot type a password. Finish `docs/ssh-keys-only.md` before Part 3. That guide makes the key, adds a `Host NAME` entry to `~/.ssh/config` on the Pi, and adds the phone to `~/.config/private-ai/phones.conf` with its Pi port. This service uses both, so your IP and username stay out of the repo. Check it from the Pi with `ssh NAME`: it should log in without asking for a password, and `cat ~/.config/private-ai/phones.conf` should show a line like `node1 11434`.
+- **Key login must work first.** The Pi service runs with no one at the keyboard, so it cannot type a password. Finish `docs/guides/ssh-keys-only.md` before Part 3. That guide makes the key, adds a `Host NAME` entry to `~/.ssh/config` on the Pi, and adds the phone to `~/.config/private-ai/phones.conf` with its Pi port. This service uses both, so your IP and username stay out of the repo. Check it from the Pi with `ssh NAME`: it should log in without asking for a password, and `cat ~/.config/private-ai/phones.conf` should show a line like `node1 11434`.
 - **Give the phone a fixed IP.** In your router's settings, reserve the phone's current IP for it (often called "DHCP reservation" or "static lease"). If the IP changes, the tunnel cannot find the phone.
 - Nothing here sets `OLLAMA_HOST=0.0.0.0`. Ollama still listens on the phone's localhost only, and is reached only through the tunnel.
 

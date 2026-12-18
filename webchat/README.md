@@ -38,7 +38,6 @@ Why it is built this way:
 | `store.py` | Saves chats and the Memory list as files on the Pi. |
 | `set_password.py` | Sets or changes the chat password. |
 | `static/` | The login and chat pages: `chat.html`, `app.js` (chat logic), `markdown.js` (formats answers), `style.css` (look, light and dark), `theme.js` (remembers your theme). |
-| `LEARN.md` | The ideas behind this page, where they are in the code, and small exercises. |
 
 ## First-time setup
 
@@ -61,7 +60,7 @@ your phone or SSH password. You should see `Password saved (as a hash) in ...`.
 
 **3. Make sure the tunnels are open.** Phone(s): `sshd` and `ollama serve`
 running in Termux. Pi: if you installed the tunnel service from
-`docs/auto-start.md`, run `ai-status` and check each phone says `UP`.
+`docs/guides/auto-start.md`, run `ai-status` and check each phone says `UP`.
 Otherwise open one by hand in terminal 1 and leave that window open:
 ```bash
 ssh -N -L 11434:localhost:11434 NAME

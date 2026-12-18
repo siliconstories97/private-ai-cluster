@@ -77,4 +77,4 @@ if [ -z "$NEW_PID" ] || [ "$NEW_PID" = "$OLD_PID" ] || ! kill -0 "$NEW_PID" 2>/d
   exit 1
 fi
 echo "[5/5] SSH server restarted. Password login is OFF, key login is ON."
-echo "Now test from the Pi (step 6 of docs/ssh-keys-only.md)."
+echo "Now test from the Pi (step 6 of docs/guides/ssh-keys-only.md)."

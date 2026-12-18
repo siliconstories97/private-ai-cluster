@@ -74,7 +74,8 @@ top. One `Host` line can hold several names: `Host node1 nord2` makes both
 
 ## How this project uses it
 
-The step-by-step guide is [docs/ssh-keys-only.md](../ssh-keys-only.md). In
+The step-by-step guide is
+[docs/guides/ssh-keys-only.md](../guides/ssh-keys-only.md). In
 short:
 
 1. **Pi:** make a key pair of type `ed25519` (modern, small and strong):

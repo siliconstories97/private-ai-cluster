@@ -45,22 +45,23 @@ explanation and a "try it yourself" exercise in [`docs/learn/`](docs/learn/).
 - Compare `gemma3:1b` and `gemma3:4b` (speed, RAM, answer quality).
 - Add two more phones as `node2` and `node3`.
 - Free enough RAM on `node1` to run a 7 to 8B model such as `llama3.1:8b`,
-  without rooting first ([plan](docs/max-ram.md)).
+  without rooting first ([plan](docs/guides/max-ram.md)).
 
 Ideas for later (image understanding, alerts when a phone goes down, chats
-spread across phones, a nightly backup) are listed in [`context.md`](context.md).
+spread across phones, a nightly backup) are listed in the tracker, sheet
+"Future ideas".
 
 ## Where to find things
 
 | Path | What it is |
 | --- | --- |
-| [`context.md`](context.md) | Goal, setup, status, decisions, working commands and the plan |
-| [`docs/learn/`](docs/learn/) | Beginner learning guide, one concept per chapter, plus the [learning log](docs/learn/learning-log.md) |
-| [`docs/auto-start.md`](docs/auto-start.md) | Start Ollama, the tunnels and the watchdog automatically after a reboot |
-| [`docs/many-phones.md`](docs/many-phones.md) | Run several phones as AI servers: labels, one tunnel per phone, `ai-status` |
-| [`docs/ssh-keys-only.md`](docs/ssh-keys-only.md) | Log in to the phone with a key only, no password |
-| [`docs/max-ram.md`](docs/max-ram.md) | How to free RAM on the phone for bigger models |
-| [`webchat/`](webchat/README.md) | Guru, the chat page on the Pi ([concepts](webchat/LEARN.md)) |
+| [`context.md`](context.md) | Short snapshot for Claude: goal, setup, status, decisions, next steps and links |
+| [`docs/learn/`](docs/learn/) | The *why*: beginner learning guide, one concept per chapter, plus the [learning log](docs/learn/learning-log.md) |
+| [`docs/guides/auto-start.md`](docs/guides/auto-start.md) | Start Ollama, the tunnels and the watchdog automatically after a reboot |
+| [`docs/guides/many-phones.md`](docs/guides/many-phones.md) | Run several phones as AI servers: labels, one tunnel per phone, `ai-status` |
+| [`docs/guides/ssh-keys-only.md`](docs/guides/ssh-keys-only.md) | Log in to the phone with a key only, no password |
+| [`docs/guides/max-ram.md`](docs/guides/max-ram.md) | How to free RAM on the phone for bigger models |
+| [`webchat/`](webchat/README.md) | Guru, the chat page on the Pi ([concepts](docs/learn/06-web-chat.md), [code walkthrough](docs/learn/06b-web-chat-code.md)) |
 | [`scripts/phone/`](scripts/phone/) | Phone scripts: boot script, turn password login off or on |
 | [`scripts/pi/`](scripts/pi/) | Pi scripts and services: `ai-tunnel`, `ai-status`, SSH key setup, systemd units |
 | `private_ai_cluster_tracker.xlsx` | Task tracker snapshot (sheet "Plan") |
