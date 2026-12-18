@@ -3,6 +3,24 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: the chat page that didn't come back
+
+- **Concept:** a program you start in a terminal lives only as long as that
+  terminal. A reboot closes every terminal, so the chat page was gone, even
+  though the phone and the tunnel came back by themselves. Anything that
+  must survive a reboot needs something to start it: on the Pi, that is a
+  systemd service.
+- **How we fixed it:** `scripts/pi/webchat.service` runs
+  `webchat/server.py` as `ironpi` at boot (`WantedBy=multi-user.target`) and
+  restarts it if it crashes (`Restart=on-failure`). `PYTHONUNBUFFERED=1`
+  sends its messages straight to the log, so `journalctl -u webchat` shows
+  them. Install steps are in `webchat/README.md`, "Start the page
+  automatically".
+- **Try it yourself:** after installing, run `systemctl list-units --type=service | grep -E 'webchat|ai-tunnel'`
+  on the Pi. These are the programs your Pi now looks after by itself.
+  Then `sudo systemctl stop webchat`, reload Safari (it fails), and
+  `sudo systemctl start webchat` to bring it back.
+
 ## 18 Dec 2026: auto-start passes the reboot test
 
 - **Concept:** an app that starts at boot has to get past several gates.

@@ -1,0 +1,21 @@
+# systemd service for the Raspberry Pi: starts the Guru chat page at boot
+# and restarts it if it crashes. Install: see webchat/README.md,
+# "Start the page automatically".
+# The paths assume the repo is at /home/ironpi/projects/private-ai-server.
+
+[Unit]
+Description=Guru web chat page (port 8080)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=ironpi
+WorkingDirectory=/home/ironpi/projects/private-ai-server/webchat
+# Send the page's messages straight to the log (journalctl -u webchat).
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /home/ironpi/projects/private-ai-server/webchat/server.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
