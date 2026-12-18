@@ -23,7 +23,7 @@ Read `context.md` first. It holds the goal, setup, current status, decisions and
 - The concept guide is in `docs/learn/`. Update its chapters when the setup changes. Put concept notes there, not in separate "learn" files elsewhere, so there is one place to learn.
 
 ## Tracker
-- `private_ai_server_tracker.xlsx` in this folder is the task tracker (sheet "Plan").
+- `private_ai_cluster_tracker.xlsx` in this folder is the task tracker (sheet "Plan").
 - When a task is finished, set Status to Done and fill "Done on", then tell me what changed.
 - Keep `context.md` in step with the tracker.
 
