@@ -3,6 +3,22 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 18 Dec 2026: a README that matches the project
+
+- **Concept:** a repository's `README.md` is its front door. GitHub shows it
+  on the repo's main page, so it is the first thing anyone (including future
+  you) reads. It should say what the project is *now*, how the parts fit,
+  and where to look next. Detail belongs in the linked pages, so the README
+  stays short and does not go stale as fast.
+- **How we built it:** rewrote `README.md` from `context.md` and the docs:
+  the goal (several phones, not one), a text diagram of phone, Pi and
+  browser, what works today, what is next, and a table of every folder with
+  links. Checked it with `markdownlint` and checked that every link points
+  to a file that exists.
+- **Try it yourself:** on the Pi, run `ls docs scripts/pi` and compare the
+  output with the "Where to find things" table. When you add a new guide
+  later, add one row to that table in the same commit.
+
 ## 18 Dec 2026: how much RAM can the phone give a model?
 
 - **Concept:** "8 GB" is the size of the chips. The hardware keeps a slice,
