@@ -6,6 +6,7 @@ Read `context.md` first. It holds the goal, setup, current status, decisions and
 - I am a complete beginner and I am doing this project to learn.
 - With every command, tell me: which device it runs on (Pi or phone), what it does, and what I should see.
 - Give one step at a time and wait for my output before assuming it worked.
+- **Pi commands: run them yourself.** For anything on the Pi, show me a short summary of the exact commands, wait for my approval, then run them yourself (for example through Remote Control) and report what happened. If a command asks for my sudo password, stop and tell me. Phone (Termux) steps that can't be reached from the Pi are still mine to type.
 - Prefer small, reversible steps. Explain the "why" in plain words.
 
 ## Rules
