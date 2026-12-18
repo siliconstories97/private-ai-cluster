@@ -28,6 +28,6 @@ Read `context.md` first. It holds the goal, setup, current status, decisions and
 - Keep `context.md` in step with the tracker.
 
 ## Environment
-- This folder is on the Raspberry Pi (user ironpi), at ~/projects/private-ai-cluster (renamed from ~/projects/private-ai-server on 18 Dec 2026).
+- This folder is on the Raspberry Pi (user ironpi), at ~/projects/private-ai-cluster.
 - The AI model runs on the phone (OnePlus Nord 2) in Termux.
 - The phone's username and IP are not stored in this repo. Ask me, or check Android Settings > Wi-Fi.

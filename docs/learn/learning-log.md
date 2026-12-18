@@ -24,19 +24,21 @@ first. Each note says the concept, how we built it, and one thing to try.
 
 - **Concept:** a project's *name* and its *paths* are different things. The
   name is what people read (README title, GitHub repo name). A path is an
-  address that programs use to find files, like `~/projects/private-ai-server`
+  address that programs use to find files, like the project folder named
   in the web chat service. Change a name freely; change a path only together
   with everything that points at it. GitHub keeps redirecting the old repo
   URL after a rename, and `git remote set-url` points your local copy at the
   new address so you don't rely on that redirect.
 - **How we built it:** the README, `context.md`, `CLAUDE.md` and the learning
-  guide now say private-ai-cluster. Every `~/projects/private-ai-server` path,
+  guide now say private-ai-cluster. At first the old folder path,
   the boot script `start-ai-server`, the log `ai-server-boot.log` and the
   tracker file kept their names, because services and scripts use them. Then
   the repo was renamed in GitHub's Settings and the Pi's remote URL updated.
+  Later the same day the folder and tracker were renamed too, and every
+  trace of the old name was removed.
 - **Try it yourself:** on the Pi, in the project folder, run `git remote -v`
   to see where `git push` sends your work. Then run
-  `grep -rn "private-ai-server" . --exclude-dir=.git` and, for each line,
+  `grep -rn "private-ai-cluster" . --exclude-dir=.git` and, for each line,
   decide: is this a name (safe to change) or a path (would break something)?
 
 ## 18 Dec 2026: a README that matches the project
