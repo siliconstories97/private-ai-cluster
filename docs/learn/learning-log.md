@@ -3,6 +3,29 @@
 One short "what you learned" note per piece of work in this project. Newest
 first. Each note says the concept, how we built it, and one thing to try.
 
+## 19 Dec 2026: a privacy check before going public
+
+- **Concept:** a public repo shows *everything git ever stored*, not just
+  today's files: every old version of every file, and the name and email
+  on every commit. Deleting a line today hides it from the files but not
+  from history. Rewriting history is possible but messy, and GitHub keeps
+  old commits reachable through each pull request (`refs/pull/N`), so the
+  cheapest fix is to keep personal details out from the start.
+- **How we built it:** a read-only audit of all 91 commits, all 362 file
+  versions, the 39 pull request texts and all 18 versions of the tracker
+  (including its hidden sheet and file properties), with `gitleaks` and our
+  own searches. No secrets. Findings: your Gmail address on the first
+  commit (you chose to keep it), old Wi-Fi addresses in history (harmless
+  outside your home), and one real-looking Tailscale address in
+  `make-chat-cert.sh`, now the made-up `100.101.102.103`. The safety check
+  now also flags Tailscale addresses (`100.64.x.x` to `100.127.x.x`), so a
+  real one can't slip in again.
+- **Try it yourself:** on the Pi, in the project folder, run
+  `git log --all --format='%an <%ae>' | sort | uniq -c` to see every name
+  and email that would go public. Then run
+  `git log --all --oneline -S'192.168.0.'` to find the commits that added
+  or removed a value, even if it is gone from today's files.
+
 ## 19 Dec 2026: a more professional look for Guru ("Warm & friendly")
 
 - **Concept:** a page looks professional through *hierarchy* (the important

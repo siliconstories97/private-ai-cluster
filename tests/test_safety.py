@@ -71,6 +71,12 @@ class SafetyTests(unittest.TestCase):
         self.assertFlags("guide.md", "ping 10.0." + "0.5\n", "home network address")
         self.assertFlags("guide.md", "mail me@" + "example.org\n", "email address")
         self.assertFlags("guide.md", "user u0_a" + "999\n", "Termux username")
+        self.assertFlags("cert.sh", "# e.g. 100.12" + "3.45.6\n", "Tailscale address")
+
+    def test_tailscale_examples_and_neighbours_are_fine(self):
+        # The made-up example is allowed, and 100.x outside 100.64-100.127 is not Tailscale.
+        self.assertClean("guide.md", "Open https://100.101.102.103:8443.\n")
+        self.assertClean("guide.md", "Version 100.20.3.4 and 100.200.1.1 are fine.\n")
 
     def test_examples_and_normal_text_are_fine(self):
         self.assertClean("guide.md", "Open http://192.168.1.50:8080 as user u0_a123.\n")

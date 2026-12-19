@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on: the Raspberry Pi.
 # Usage:   ./scripts/pi/make-chat-cert.sh ADDRESS [ADDRESS ...]
-#   e.g.   ./scripts/pi/make-chat-cert.sh 192.168.1.50 100.123.175.5 raspberrypi.local
+#   e.g.   ./scripts/pi/make-chat-cert.sh 192.168.1.50 100.101.102.103 raspberrypi.local
 #   Give every address you type in the browser to reach the chat: the Pi's
 #   Wi-Fi IP (hostname -I), its Tailscale IP (tailscale ip -4), and names.
 #
@@ -26,7 +26,7 @@ CA_DAYS=3650     # the home CA lasts 10 years
 CERT_DAYS=825    # the longest Apple devices accept for a server certificate
 
 if [ $# -lt 1 ]; then
-  echo "Usage: $0 ADDRESS [ADDRESS ...]   e.g. $0 192.168.1.50 100.123.175.5 raspberrypi.local"
+  echo "Usage: $0 ADDRESS [ADDRESS ...]   e.g. $0 192.168.1.50 100.101.102.103 raspberrypi.local"
   echo "Find them with: hostname -I   and   tailscale ip -4"
   exit 1
 fi

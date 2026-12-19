@@ -1,6 +1,7 @@
 # Made-up example values that the docs use on purpose, one per line.
 # scripts/checks/check_safety.py allows these and flags any other home
-# address, email address or Termux username, so real ones can't slip in.
+# address, Tailscale address, email address or Termux username, so real
+# ones can't slip in.
 # Only add a value here if it is NOT your real one.
 
 192.168.1.23    # example phone address
@@ -12,3 +13,6 @@ u0_a123         # example Termux username
 192.168.0.0     # private range start, in make-chat-cert.sh
 192.168.1.60    # test: Pi's address changed
 192.168.1.999   # test: not a real address
+100.101.102.103 # example Tailscale address
+100.64.0.0      # Tailscale range start, in make-chat-cert.sh
+100.64.1.2      # test: a Tailscale visitor
