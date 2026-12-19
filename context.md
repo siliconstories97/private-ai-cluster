@@ -1,6 +1,6 @@
 # Project context: Private AI Cluster
 
-_Snapshot: 18 December 2026, evening (IST)._ A short summary for Claude. Each fact lives in one place: tasks and ideas are in the tracker, steps are in `docs/guides/`, concepts are in `docs/learn/`, and the history is in `docs/learn/learning-log.md`.
+_Snapshot: 19 December 2026, morning (IST)._ A short summary for Claude. Each fact lives in one place: tasks and ideas are in the tracker, steps are in `docs/guides/`, concepts are in `docs/learn/`, and the history is in `docs/learn/learning-log.md`.
 
 ## Goal
 
@@ -16,7 +16,7 @@ Turn a spare OnePlus Nord 2 into a private, local AI server, used from a Raspber
 - On each phone, Termux runs `sshd` (8022) and `ollama serve` (11434, phone-only). Never set `OLLAMA_HOST=0.0.0.0`.
 - The Pi reaches each phone's Ollama through an SSH tunnel (keys only). There is one tunnel per phone, `ai-tunnel@NAME`, kept up by `autossh`.
 - Phone labels (`node1`, `node2`, ...) are the `Host` names in `~/.ssh/config` on the Pi. Ports are listed in `~/.config/private-ai/phones.conf` (`node1 11434`, `node2 11435`, ...). `ai-status` shows which phones are up.
-- **Guru** (`webchat/`): a Python chat server on the Pi, on port 8080 (HTTPS once `docs/guides/https-at-home.md` is done), run as the systemd user service `webchat`. Each person logs in with their own name and password (`webchat/users.py`, hashes in `~/.config/private-ai-chat/users.json`) and sees only their own chats and Memory (people can also register on the login page while `users.py signup on`, with a security question for "Forgot password?"), stored in `~/.local/share/private-ai-chat/users/NAME/` on the Pi (not backed up yet).
+- **Guru** (`webchat/`): a Python chat server on the Pi, on port 8080 (HTTPS once `docs/guides/https-at-home.md` is done), run as the systemd user service `webchat`. Each person logs in with their own name and password (`webchat/users.py`, hashes in `~/.config/private-ai-chat/users.json`) and sees only their own chats and Memory (people can also register on the login page while `users.py signup on`, with a security question for "Forgot password?"), stored in `~/.local/share/private-ai-chat/users/NAME/` on the Pi (not backed up yet). Its look is "Warm & friendly" (`style.css` colour tokens, Source Serif 4 served from the Pi; `docs/learn/12-design.md`).
 - Auto-start: Termux:Boot plus a 15-minute watchdog on the phone, and systemd on the Pi. Both reboot tests passed on 18 Dec.
 
 ## Current status
@@ -44,7 +44,7 @@ Working end to end. Every pull request is checked by GitHub Actions (`scripts/ch
 |---|---|
 | Tasks and future ideas | `private_ai_cluster_tracker.xlsx` (sheets "Plan", "Future ideas"). It is a snapshot of the live tracker: <https://claude.ai/artifact/SoR3fGmR62GjwDu1H53zWV> |
 | Step-by-step guides | `docs/guides/` (ssh-keys-only, auto-start, many-phones, max-ram, automatic-checks, https-at-home, tailscale), `webchat/README.md` |
-| Concepts and exercises | `docs/learn/` (chapters 01 to 10, 06b), `docs/learn/learning-log.md` |
+| Concepts and exercises | `docs/learn/` (chapters 01 to 12, 06b), `docs/learn/learning-log.md` |
 | Automatic checks | `scripts/check.sh` (run before each commit), `tests/`, `.github/workflows/checks.yml` (runs on every PR) |
 | Scripts and services | `scripts/phone/`, `scripts/pi/` |
 | Repo on the Pi | `~/projects/private-ai-cluster`, private GitHub repo `siliconstories97/private-ai-cluster` |
