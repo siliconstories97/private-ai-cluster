@@ -198,7 +198,8 @@ misses:
   small scanner. It knows *this* project: secret files (`.env`, SSH keys),
   common tokens, passwords written into code, a copy of Guru's
   `config.json`, and the personal details CLAUDE.md keeps out of the repo:
-  home IP addresses, email addresses and Termux usernames (`u0_a...`).
+  home IP addresses, Tailscale addresses (`100.64.x.x` to `100.127.x.x`),
+  email addresses and Termux usernames (`u0_a...`).
   Made-up example values that the docs use on purpose are listed in
   [`safety-examples.txt`](../../scripts/checks/safety-examples.txt), so a
   *real* address stands out. When this check was first run, it flagged

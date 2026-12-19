@@ -13,10 +13,11 @@ Personal details (also a FAIL, because CLAUDE.md keeps them out of the repo):
   6. Home network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x).
   7. Email addresses.
   8. Termux usernames (u0_a...).
+  9. Tailscale addresses (100.64.x.x to 100.127.x.x).
 
 Safety rule:
-  9. No script or service opens Ollama to the network (OLLAMA_HOST=0.0.0.0).
-     Markdown files and # comments may *mention* the rule, so they are skipped.
+  10. No script or service opens Ollama to the network (OLLAMA_HOST=0.0.0.0).
+      Markdown files and # comments may *mention* the rule, so they are skipped.
 
 Made-up example values that the docs use on purpose are listed in
 scripts/checks/safety-examples.txt. A line in code that is meant to look like
@@ -60,6 +61,8 @@ PERSONAL = [
     ("an email address",
      re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?!service\b|socket\b|timer\b)[A-Za-z]{2,}\b")),
     ("a Termux username", re.compile(r"\bu0_a\d+\b")),
+    ("a Tailscale address",
+     re.compile(r"\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b")),
 ]
 
 OPEN_OLLAMA = re.compile(r"OLLAMA_HOST\s*=\s*[\"']?0\.0\.0\.0")

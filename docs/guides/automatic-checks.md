@@ -11,7 +11,7 @@ hooks, CI) are in `docs/learn/10-automatic-checks.md`.
 
 | Check | What it catches |
 | --- | --- |
-| safety | secret files (`.env`, SSH keys), tokens and API keys, passwords written in code, a copy of Guru's `config.json`, home IP addresses, email addresses, Termux usernames, a script setting `OLLAMA_HOST=0.0.0.0` |
+| safety | secret files (`.env`, SSH keys), tokens and API keys, passwords written in code, a copy of Guru's `config.json`, home IP addresses, Tailscale addresses, email addresses, Termux usernames, a script setting `OLLAMA_HOST=0.0.0.0` |
 | secrets | `gitleaks`: hundreds of kinds of secrets, in the files and in every old commit |
 | shell | mistakes in the shell scripts (`shellcheck`) |
 | python | `.py` files that aren't valid Python |
